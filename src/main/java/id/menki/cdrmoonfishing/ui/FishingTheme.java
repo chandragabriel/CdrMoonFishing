@@ -13,10 +13,10 @@ import java.util.List;
 
 /** The same quiet, antique-gold theme for every fishing inventory. */
 public final class FishingTheme {
-    public static final TextColor GOLD = TextColor.color(0xD5B574);
-    public static final TextColor IVORY = TextColor.color(0xEAE5D7);
-    public static final TextColor MUTED = TextColor.color(0x9DA8B1);
-    public static final TextColor TIDE = TextColor.color(0x81B8B9);
+    public static final TextColor GOLD = TextColor.color(0xC8AE7B);
+    public static final TextColor IVORY = TextColor.color(0xE8E2D6);
+    public static final TextColor MUTED = TextColor.color(0xA1A7A7);
+    public static final TextColor TIDE = TextColor.color(0x9CAEB3);
     private FishingTheme() {}
 
     public static Component title(String name) {

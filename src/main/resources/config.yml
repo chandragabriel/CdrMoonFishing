@@ -1,4 +1,4 @@
-# CdrMoonFishing v1.3.0
+# Vephilim Fishing / CdrMoonFishing v1.4.0-RC1.1
 # Key yang belum ada akan digabung otomatis saat startup/reload.
 config-version: 5
 
@@ -24,19 +24,19 @@ minigame:
   timeout-seconds: 25
 
 ui:
-  # Optional ItemsAdder IDs, e.g. "vephilim_fishing:fishdex".
-  # Empty/unavailable assets use vanilla items.
+  # Built-in menu icon IDs match the separate assets/itemsadder content pack.
+  # Set any ID to an empty string to use its vanilla icon.
   icons:
-    fishdex: ""
-    rod: ""
-    contracts: ""
-    profile: ""
-    market: ""
-    tournament: ""
-    leaderboard: ""
-    bait: ""
-    milestones: ""
-    supply: ""
+    fishdex: "vephilim_fishing:fishdex"
+    rod: "vephilim_fishing:rod"
+    contracts: "vephilim_fishing:contracts"
+    profile: "vephilim_fishing:profile"
+    market: "vephilim_fishing:market"
+    tournament: "vephilim_fishing:tournament"
+    leaderboard: "vephilim_fishing:leaderboard"
+    bait: "vephilim_fishing:bait"
+    milestones: "vephilim_fishing:milestones"
+    supply: "vephilim_fishing:supply"
   action-bar:
     enabled: true
     segments: 20

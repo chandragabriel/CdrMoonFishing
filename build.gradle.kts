@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "id.menki"
-version = "1.4.0-RC1"
+version = "1.4.0-RC1.1"
 
 repositories {
     mavenCentral()

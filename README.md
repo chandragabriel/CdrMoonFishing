@@ -4,7 +4,7 @@ Crossplay-first custom fishing progression for Paper servers. Core gameplay stay
 
 ## Current version
 
-`1.4.0-RC1` — Vephilim Fishing foundation
+`1.4.0-RC1.1` — Vephilim Fishing asset integration
 
 The plugin ID, data folder, PDC namespace, existing commands and fish IDs remain
 `CdrMoonFishing` for safe in-place upgrades. Use `/vephilimfishing`, `/vfish` or
@@ -14,8 +14,9 @@ The plugin ID, data folder, PDC namespace, existing commands and fish IDs remain
 - Paginated FishDex, rod tiers, daily contracts, bait selection, milestones,
   ranking and tournament menus; arrow-based navigation. The market and supply
   shops are refreshed without bypassing their Citizens NPC flow.
-- Optional custom ItemsAdder menu icons via `ui.icons` in config.yml; blank IDs
-  and missing assets fall back to vanilla. Pack artwork is not bundled.
+- Optional custom ItemsAdder menu icons via `ui.icons` in config.yml; the ten default IDs
+  match the separately shipped [ItemsAdder content pack](assets/itemsadder/).
+  Blank IDs and unavailable assets fall back to vanilla.
 - One minigame HUD renderer, driven by the existing gameplay ticker.
 - Catch identity, custom provider conversion and size metadata finalized before
   inventory delivery, including overflow drops. Legacy UID-less catches remain
@@ -28,6 +29,37 @@ The plugin ID, data folder, PDC namespace, existing commands and fish IDs remain
 
 Requires Paper 1.21.11 + Java 21. Test on a copy of server data before enabling
 strict catch IDs or installing a new resource pack.
+
+### ItemsAdder GUI setup
+
+1. Install the JAR. Copy `assets/itemsadder/contents/vephilim_fishing` from the
+   separate GitHub Actions asset artifact (or repository) into
+   `plugins/ItemsAdder/contents/`. Keep any other namespaces intact.
+2. Regenerate the resource pack with `/iazip` and reconnect with the pack accepted.
+3. Verify `/iaget vephilim_fishing:fishdex`, then open `/vfish`.
+4. Fresh installs and upgrades from v1.3.2 receive the default icon IDs.
+   If RC1 was previously installed with blank IDs, the synchronizer deliberately
+   preserves that administrator configuration. To enable all ten icons, replace
+   only the existing `ui.icons` mapping with the following and run `/fishing reload`:
+
+```yaml
+ui:
+  icons:
+    fishdex: "vephilim_fishing:fishdex"
+    rod: "vephilim_fishing:rod"
+    contracts: "vephilim_fishing:contracts"
+    profile: "vephilim_fishing:profile"
+    market: "vephilim_fishing:market"
+    tournament: "vephilim_fishing:tournament"
+    leaderboard: "vephilim_fishing:leaderboard"
+    bait: "vephilim_fishing:bait"
+    milestones: "vephilim_fishing:milestones"
+    supply: "vephilim_fishing:supply"
+```
+
+Do not replace the rest of the config or remove the existing data folder.
+An empty ID or missing ItemsAdder icon continues to use its vanilla fallback.
+See [Vephilim GUI style guide](docs/VEPHILIM-GUI-STYLE.md) for the shared visual standard.
 
 ### RC1 manual verification
 
@@ -245,7 +277,7 @@ gradle clean build
 Output:
 
 ```text
-build/libs/CdrMoonFishing-1.4.0-RC1.jar
+build/libs/CdrMoonFishing-1.4.0-RC1.1.jar
 ```
 
 ## Commands

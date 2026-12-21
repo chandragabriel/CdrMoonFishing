@@ -67,7 +67,7 @@ public final class FishingUiManager {
         double completion = totalFish == 0 ? 0.0 : discovered * 100.0 / totalFish;
         double collectionLuck = plugin.getMilestoneManager().collectionLuck(player);
 
-        inventory.setItem(HUB_FISHDEX, icon("fishdex", Material.KNOWLEDGE_BOOK, "FishDex", NamedTextColor.AQUA,
+        inventory.setItem(HUB_FISHDEX, icon("fishdex", Material.KNOWLEDGE_BOOK, "FishDex", NamedTextColor.GOLD,
                 List.of(
                         Component.text("Koleksi " + discovered + "/" + totalFish, NamedTextColor.GRAY),
                         FishingTheme.progress(discovered, totalFish),
@@ -90,7 +90,7 @@ public final class FishingUiManager {
                     tier.rarityLuck() * 100.0, tier.reelMultiplier()), NamedTextColor.LIGHT_PURPLE));
         }
         rodLore.add(Component.text("Klik untuk detail joran", NamedTextColor.DARK_GRAY));
-        inventory.setItem(HUB_ROD, icon("rod", Material.FISHING_ROD, "Joran Pancing", NamedTextColor.AQUA, rodLore));
+        inventory.setItem(HUB_ROD, icon("rod", Material.FISHING_ROD, "Joran Pancing", NamedTextColor.GOLD, rodLore));
 
         List<ContractProgress> contracts = plugin.getContractManager().progress(player);
         long completedContracts = contracts.stream().filter(ContractProgress::completed).count();
@@ -125,7 +125,7 @@ public final class FishingUiManager {
             marketLore.add(Component.text("Tidak ada ikan unggulan hari ini", NamedTextColor.GRAY));
         }
         marketLore.add(Component.text("Klik untuk pergi ke pasar", NamedTextColor.DARK_GRAY));
-        inventory.setItem(HUB_MARKET, icon("market", Material.EMERALD, "Pasar Ikan", NamedTextColor.GREEN, marketLore));
+        inventory.setItem(HUB_MARKET, icon("market", Material.EMERALD, "Pasar Ikan", NamedTextColor.GOLD, marketLore));
 
         TournamentManager tournament = plugin.getTournamentManager();
         List<Component> tournamentLore = new ArrayList<>();
@@ -144,7 +144,7 @@ public final class FishingUiManager {
             statsLore.add(Component.text(String.format(Locale.US, "Terbesar: %.2f kg", stats.biggestWeight()), NamedTextColor.GREEN));
         }
         statsLore.add(Component.text("Klik untuk peringkat global", NamedTextColor.DARK_GRAY));
-        inventory.setItem(HUB_STATS, icon("leaderboard", Material.COMPASS, "Statistik & Peringkat", NamedTextColor.AQUA, statsLore));
+        inventory.setItem(HUB_STATS, icon("leaderboard", Material.COMPASS, "Statistik & Peringkat", NamedTextColor.GOLD, statsLore));
 
         inventory.setItem(HUB_BAIT, icon("bait", Material.GLOW_BERRIES, "Pilih Umpan", NamedTextColor.GOLD,
                 List.of(Component.text(selectedBait == null ? "Belum memilih umpan" : selectedBait.displayName(), FishingTheme.MUTED),
