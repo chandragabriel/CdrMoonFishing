@@ -133,11 +133,8 @@ public final class FishingManager {
         }
 
         prepared.put(player.getUniqueId(), new PreparedEncounter(fish, region, depth, weather, time, baitId, zone.id(), worldName));
-        Component hint = Component.text(biteHint(fish.rarity()), rarityColor(fish.rarity())).append(Component.text("  • " + zone.displayName(), id.menki.cdrmoonfishing.ui.FishingTheme.MUTED));
-        if (bait != null) hint = hint.append(Component.text("  • " + bait.displayName(), NamedTextColor.GOLD));
-        if (eventManager.isActive()) hint = hint.append(Component.text("  • FEVER x" + eventManager.multiplier(), NamedTextColor.GOLD));
-        if (!fish.phases().isEmpty()) hint = hint.append(Component.text("  • Multi-Fase", NamedTextColor.LIGHT_PURPLE));
-        player.sendActionBar(hint);
+        player.sendActionBar(plugin.getActionBarRenderer().cue(player, false, "Klik kanan untuk menarik"));
+
         player.playSound(player.getLocation(), Sound.ENTITY_FISHING_BOBBER_SPLASH, 0.8f, 1.15f);
         return true;
     }
@@ -159,10 +156,8 @@ public final class FishingManager {
         );
 
         sessions.put(player.getUniqueId(), session);
-        EncounterPhase phase = syncPhase(player, session, true);
-        if (phase == null) {
-            player.sendTitle("§b§lIKAN TERSANGKUT!", "§7Perilaku: " + encounter.fish().behavior().displayName(), 5, 30, 10);
-        }
+        syncPhase(player, session, true);
+
         player.playSound(player.getLocation(), Sound.ENTITY_FISHING_BOBBER_RETRIEVE, 1.0f, 0.9f);
         sendBar(player, session);
         return true;
@@ -240,6 +235,8 @@ public final class FishingManager {
             else session.progress(clamp(session.progress() - progressLoss, 0.0, 100.0));
 
             boolean dangerous = session.tension() <= dangerLow || session.tension() >= dangerHigh;
+            if (dangerous && session.dangerTicks() == 0)
+                player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.55f, 0.8f);
             session.dangerTicks(dangerous ? session.dangerTicks() + 1 : Math.max(0, session.dangerTicks() - 1));
 
             syncPhase(player, session, false);
@@ -267,18 +264,8 @@ public final class FishingManager {
         session.dangerTicks(0);
 
         if (phase != null) {
-            String title = phase.title() == null || phase.title().isBlank()
-                    ? "§b§l" + phase.displayName().toUpperCase(Locale.ROOT)
-                    : phase.title();
-            String subtitle = phase.subtitle() == null || phase.subtitle().isBlank()
-                    ? "§7Perilaku: " + phase.behavior().displayName()
-                    : phase.subtitle();
-            player.sendTitle(title, subtitle, initial ? 5 : 3, initial ? 32 : 25, 8);
             playPhaseSound(player, phase);
-            if (!initial) {
-                player.sendMessage(Component.text("⚡ Fase pertarungan: ", NamedTextColor.LIGHT_PURPLE)
-                        .append(Component.text(phase.displayName(), NamedTextColor.AQUA)));
-            }
+
         }
         return phase;
     }
@@ -352,10 +339,9 @@ public final class FishingManager {
                 player, UUID.fromString(uid), session.fish().id(), session.fish().rarity(), weight,
                 session.region(), session.depth(), reward, session.zoneId(), session.worldName()));
 
-        player.sendTitle("§a§lDAPAT!", "§f" + session.fish().displayName() + " §7• §b" + String.format(Locale.US, "%.2f kg", weight), 5, 45, 10);
-        player.sendMessage(Component.text("Berhasil menangkap ", NamedTextColor.GRAY)
-                .append(Component.text(session.fish().displayName(), rarityColor(session.fish().rarity())))
-                .append(Component.text(" • " + String.format(Locale.US, "%.2f kg", weight) + " • kedalaman " + session.depth(), NamedTextColor.GRAY)));
+        player.sendActionBar(plugin.getActionBarRenderer().cue(player, true,
+                session.fish().displayName() + String.format(Locale.US, " • %.2f kg", weight)));
+
         if (eventManager.isActive()) {
             player.sendMessage(Component.text("🔥 Fishing Fever x" + eventManager.multiplier() + " aktif pada tangkapan ini.", NamedTextColor.GOLD));
         }
@@ -413,14 +399,14 @@ public final class FishingManager {
 
     private void failCatch(Player player, FishingSession session, String reason) {
         sessions.remove(player.getUniqueId());
-        player.sendTitle("§c§lLEPAS", "§7" + reason, 5, 35, 10);
+        player.sendActionBar(Component.text(reason, NamedTextColor.GRAY));
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 0.8f, 0.8f);
     }
 
     public void cancel(Player player, boolean notify) {
         prepared.remove(player.getUniqueId());
         FishingSession removed = sessions.remove(player.getUniqueId());
-        if (notify && removed != null) player.sendActionBar(Component.text("Pertarungan memancing dibatalkan.", NamedTextColor.GRAY));
+        if (removed != null) player.sendActionBar(notify ? Component.text("Dibatalkan", NamedTextColor.GRAY) : Component.empty());
     }
 
     public void clearPrepared(Player player) { prepared.remove(player.getUniqueId()); }
@@ -481,7 +467,7 @@ public final class FishingManager {
     private void sendBar(Player player, FishingSession session) {
         if (!plugin.getConfig().getBoolean("ui.action-bar.enabled", true)) return;
         var renderer = plugin.getActionBarRenderer();
-        if (renderer != null) player.sendActionBar(renderer.render(session));
+        if (renderer != null) player.sendActionBar(renderer.render(player, session));
     }
 
     private double[] safeRange(EncounterPhase phase) {
