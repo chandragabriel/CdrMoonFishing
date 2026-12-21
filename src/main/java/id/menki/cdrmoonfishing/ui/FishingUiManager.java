@@ -14,14 +14,12 @@ import id.menki.cdrmoonfishing.tournament.TournamentManager;
 import id.menki.cdrmoonfishing.tournament.TournamentManager.RankedEntry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,22 +27,29 @@ import java.util.List;
 import java.util.Locale;
 
 public final class FishingUiManager {
-    private static final int PAGE_SIZE = 45;
+    private static final int PAGE_SIZE = 28;
+    private static final int[] CONTENT = {
+        10,11,12,13,14,15,16, 19,20,21,22,23,24,25,
+        28,29,30,31,32,33,34, 37,38,39,40,41,42,43
+    };
     private static final int SLOT_PREV = 45;
     private static final int SLOT_INFO = 49;
     private static final int SLOT_HOME = 52;
     private static final int SLOT_NEXT = 53;
 
-    private static final int HUB_FISHDEX = 10;
-    private static final int HUB_ROD = 11;
-    private static final int HUB_CONTRACTS = 12;
-    private static final int HUB_STATUS = 13;
-    private static final int HUB_MARKET = 14;
-    private static final int HUB_TOURNAMENT = 15;
-    private static final int HUB_STATS = 16;
-    private static final int HUB_REFRESH = 21;
-    private static final int HUB_CLOSE = 23;
+    private static final int HUB_FISHDEX = 11;
+    private static final int HUB_ROD = 13;
+    private static final int HUB_CONTRACTS = 15;
+    private static final int HUB_STATUS = 4;
+    private static final int HUB_MARKET = 24;
+    private static final int HUB_TOURNAMENT = 31;
+    private static final int HUB_STATS = 33;
+    private static final int HUB_REFRESH = 39;
+    private static final int HUB_CLOSE = 41;
 
+    private static final int HUB_BAIT = 20;
+    private static final int HUB_SUPPLY = 22;
+    private static final int HUB_MILESTONE = 29;
     private final CdrMoonFishing plugin;
 
     public FishingUiManager(CdrMoonFishing plugin) {
@@ -52,14 +57,9 @@ public final class FishingUiManager {
     }
 
     public void openHub(Player player) {
-        Inventory inventory = Bukkit.createInventory(new HubHolder(), 27,
-                Component.text("☾ CdrMoonFishing", NamedTextColor.DARK_AQUA));
+        Inventory inventory = Bukkit.createInventory(new HubHolder(), 45, FishingTheme.title("Vephilim Fishing"));
 
-        ItemStack dark = filler(Material.BLACK_STAINED_GLASS_PANE);
-        ItemStack blue = filler(Material.BLUE_STAINED_GLASS_PANE);
-        for (int slot = 0; slot < inventory.getSize(); slot++) inventory.setItem(slot, dark);
-        for (int slot = 0; slot < 9; slot++) inventory.setItem(slot, blue);
-        for (int slot = 18; slot < 27; slot++) inventory.setItem(slot, blue);
+        FishingTheme.frame(inventory);
 
         StatsSnapshot stats = plugin.getPlayerStatsManager().snapshot(player);
         int totalFish = plugin.getFishRegistry().definitions().size();
@@ -67,16 +67,10 @@ public final class FishingUiManager {
         double completion = totalFish == 0 ? 0.0 : discovered * 100.0 / totalFish;
         double collectionLuck = plugin.getMilestoneManager().collectionLuck(player);
 
-        inventory.setItem(4, button(Material.HEART_OF_THE_SEA, "Moon Fishing", NamedTextColor.AQUA,
-                List.of(
-                        Component.text("Pusat menu memancing", NamedTextColor.GRAY),
-                        Component.text("Aman untuk Java + Bedrock", NamedTextColor.DARK_GRAY)
-                )));
-
-        inventory.setItem(HUB_FISHDEX, button(Material.KNOWLEDGE_BOOK, "FishDex", NamedTextColor.AQUA,
+        inventory.setItem(HUB_FISHDEX, icon("fishdex", Material.KNOWLEDGE_BOOK, "FishDex", NamedTextColor.AQUA,
                 List.of(
                         Component.text("Koleksi " + discovered + "/" + totalFish, NamedTextColor.GRAY),
-                        Component.text(String.format(Locale.US, "%.1f%% selesai", completion), NamedTextColor.GREEN),
+                        FishingTheme.progress(discovered, totalFish),
                         Component.text(String.format(Locale.US, "+%.0f%% Luck Koleksi", collectionLuck * 100.0), NamedTextColor.LIGHT_PURPLE),
                         Component.text("Klik untuk membuka FishDex", NamedTextColor.DARK_GRAY)
                 )));
@@ -86,17 +80,17 @@ public final class FishingUiManager {
         List<Component> rodLore = new ArrayList<>();
         if (tier == null) {
             rodLore.add(Component.text("Tidak memegang joran progres", NamedTextColor.GRAY));
-            rodLore.add(Component.text("Pegang joran CdrMoonFishing", NamedTextColor.DARK_GRAY));
+            rodLore.add(Component.text("Lihat daftar tier dan perlengkapan", NamedTextColor.DARK_GRAY));
         } else {
-            int xp = plugin.getRodManager().xp(heldRod);
             RodTierDefinition next = plugin.getRodRegistry().nextTier(tier);
             rodLore.add(Component.text("Tingkat: " + tier.displayName(), NamedTextColor.AQUA));
-            rodLore.add(Component.text("XP: " + xp + (next == null ? " • MAKS" : " / " + next.minXp()), NamedTextColor.GRAY));
+            rodLore.add(Component.text(next == null ? "Tier maksimum" : "Berikutnya: " + next.displayName(), FishingTheme.MUTED));
+            rodLore.add(Component.text(String.format(Locale.US, "Kecepatan menyambar +%.0f%%", tier.biteSpeed()*100), FishingTheme.TIDE));
             rodLore.add(Component.text(String.format(Locale.US, "Luck +%.0f%% • Tarik %.2fx",
                     tier.rarityLuck() * 100.0, tier.reelMultiplier()), NamedTextColor.LIGHT_PURPLE));
         }
         rodLore.add(Component.text("Klik untuk detail joran", NamedTextColor.DARK_GRAY));
-        inventory.setItem(HUB_ROD, button(Material.FISHING_ROD, "Joran Pancing", NamedTextColor.AQUA, rodLore));
+        inventory.setItem(HUB_ROD, icon("rod", Material.FISHING_ROD, "Joran Pancing", NamedTextColor.AQUA, rodLore));
 
         List<ContractProgress> contracts = plugin.getContractManager().progress(player);
         long completedContracts = contracts.stream().filter(ContractProgress::completed).count();
@@ -109,7 +103,7 @@ public final class FishingUiManager {
                     progress.completed() ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
         }
         contractLore.add(Component.text("Klik untuk melihat kontrak", NamedTextColor.DARK_GRAY));
-        inventory.setItem(HUB_CONTRACTS, button(Material.WRITABLE_BOOK, "Kontrak Harian", NamedTextColor.GOLD, contractLore));
+        inventory.setItem(HUB_CONTRACTS, icon("contracts", Material.WRITABLE_BOOK, "Kontrak Harian", NamedTextColor.GOLD, contractLore));
 
         BaitDefinition selectedBait = plugin.getBaitManager().selected(player);
         FishDefinition featured = plugin.getFishMarketManager().featuredFish();
@@ -120,7 +114,7 @@ public final class FishingUiManager {
                 selectedBait == null ? NamedTextColor.GRAY : NamedTextColor.GOLD));
         statusLore.add(Component.text("Unggulan: " + (featured == null ? "Tidak Ada" : featured.displayName()),
                 featured == null ? NamedTextColor.GRAY : NamedTextColor.LIGHT_PURPLE));
-        inventory.setItem(HUB_STATUS, button(Material.NAUTILUS_SHELL, "Status Memancing", NamedTextColor.WHITE, statusLore));
+        inventory.setItem(HUB_STATUS, icon("profile", Material.NAUTILUS_SHELL, "Vephilim • Fishing", NamedTextColor.GOLD, statusLore));
 
         List<Component> marketLore = new ArrayList<>();
         if (featured != null) {
@@ -131,7 +125,7 @@ public final class FishingUiManager {
             marketLore.add(Component.text("Tidak ada ikan unggulan hari ini", NamedTextColor.GRAY));
         }
         marketLore.add(Component.text("Klik untuk pergi ke pasar", NamedTextColor.DARK_GRAY));
-        inventory.setItem(HUB_MARKET, button(Material.EMERALD, "Pasar Ikan", NamedTextColor.GREEN, marketLore));
+        inventory.setItem(HUB_MARKET, icon("market", Material.EMERALD, "Pasar Ikan", NamedTextColor.GREEN, marketLore));
 
         TournamentManager tournament = plugin.getTournamentManager();
         List<Component> tournamentLore = new ArrayList<>();
@@ -141,7 +135,7 @@ public final class FishingUiManager {
             tournamentLore.add(Component.text("Peserta: " + tournament.participantCount(), NamedTextColor.GRAY));
         } else tournamentLore.add(Component.text("Tidak ada turnamen aktif", NamedTextColor.GRAY));
         tournamentLore.add(Component.text("Klik untuk membuka turnamen", NamedTextColor.DARK_GRAY));
-        inventory.setItem(HUB_TOURNAMENT, button(Material.GOLD_BLOCK, "Turnamen", NamedTextColor.GOLD, tournamentLore));
+        inventory.setItem(HUB_TOURNAMENT, icon("tournament", Material.TOTEM_OF_UNDYING, "Turnamen", NamedTextColor.GOLD, tournamentLore));
 
         List<Component> statsLore = new ArrayList<>();
         statsLore.add(Component.text("Total tangkapan: " + stats.totalCatches(), NamedTextColor.GRAY));
@@ -150,8 +144,16 @@ public final class FishingUiManager {
             statsLore.add(Component.text(String.format(Locale.US, "Terbesar: %.2f kg", stats.biggestWeight()), NamedTextColor.GREEN));
         }
         statsLore.add(Component.text("Klik untuk peringkat global", NamedTextColor.DARK_GRAY));
-        inventory.setItem(HUB_STATS, button(Material.COMPASS, "Statistik & Peringkat", NamedTextColor.AQUA, statsLore));
+        inventory.setItem(HUB_STATS, icon("leaderboard", Material.COMPASS, "Statistik & Peringkat", NamedTextColor.AQUA, statsLore));
 
+        inventory.setItem(HUB_BAIT, icon("bait", Material.GLOW_BERRIES, "Pilih Umpan", NamedTextColor.GOLD,
+                List.of(Component.text(selectedBait == null ? "Belum memilih umpan" : selectedBait.displayName(), FishingTheme.MUTED),
+                        Component.text("Klik untuk mengganti umpan", FishingTheme.TIDE))));
+        inventory.setItem(HUB_SUPPLY, icon("supply", Material.ANVIL, "Perlengkapan", NamedTextColor.GOLD,
+                List.of(Component.text("Joran, upgrade dan umpan", FishingTheme.MUTED),
+                        Component.text("Kunjungi NPC perlengkapan di pasar", FishingTheme.TIDE))));
+        inventory.setItem(HUB_MILESTONE, icon("milestones", Material.NETHER_STAR, "Pencapaian Koleksi", NamedTextColor.GOLD,
+                List.of(Component.text(String.format(Locale.US, "Luck permanen +%.0f%%", collectionLuck*100), FishingTheme.TIDE))));
         inventory.setItem(HUB_REFRESH, button(Material.CLOCK, "Segarkan", NamedTextColor.AQUA,
                 List.of(Component.text("Perbarui data menu", NamedTextColor.GRAY))));
         inventory.setItem(HUB_CLOSE, button(Material.BARRIER, "Tutup", NamedTextColor.RED,
@@ -165,14 +167,15 @@ public final class FishingUiManager {
         int maxPage = Math.max(1, (int) Math.ceil(fish.size() / (double) PAGE_SIZE));
         int page = clampPage(requestedPage, maxPage);
         Inventory inventory = Bukkit.createInventory(new FishDexHolder(page), 54,
-                Component.text("FishDex • Halaman " + page + "/" + maxPage, NamedTextColor.DARK_AQUA));
+                FishingTheme.title("FishDex • " + page + "/" + maxPage));
+        FishingTheme.frame(inventory);
 
         int start = (page - 1) * PAGE_SIZE;
         int end = Math.min(fish.size(), start + PAGE_SIZE);
         for (int index = start; index < end; index++) {
             FishDefinition definition = fish.get(index);
             FishDexEntry entry = plugin.getPlayerStatsManager().entry(player, definition.id());
-            inventory.setItem(index - start, fishDexCard(definition, entry));
+            inventory.setItem(CONTENT[index - start], fishDexCard(definition, entry));
         }
 
         fillNavigation(inventory, page, maxPage);
@@ -180,7 +183,7 @@ public final class FishingUiManager {
         double completion = fish.isEmpty() ? 0.0 : discovered * 100.0 / fish.size();
         List<Component> lore = new ArrayList<>();
         lore.add(Component.text("Ditemukan: " + discovered + "/" + fish.size(), NamedTextColor.GRAY));
-        lore.add(Component.text(String.format(Locale.US, "Penyelesaian: %.1f%%", completion), NamedTextColor.AQUA));
+        lore.add(FishingTheme.progress(discovered, fish.size()));
         lore.add(Component.text(String.format(Locale.US, "Luck Koleksi: +%.0f%%",
                 plugin.getMilestoneManager().collectionLuck(player) * 100.0), NamedTextColor.LIGHT_PURPLE));
         lore.add(Component.text("Klik untuk melihat progres milestone.", NamedTextColor.DARK_GRAY));
@@ -195,7 +198,8 @@ public final class FishingUiManager {
         int maxPage = Math.max(1, (int) Math.ceil(ranking.size() / (double) PAGE_SIZE));
         int page = clampPage(requestedPage, maxPage);
         Inventory inventory = Bukkit.createInventory(new LeaderboardHolder(metric, page), 54,
-                Component.text("Peringkat Memancing • " + metric.displayName(), NamedTextColor.DARK_AQUA));
+                FishingTheme.title("Peringkat • " + metric.displayName()));
+        FishingTheme.frame(inventory);
 
         int start = (page - 1) * PAGE_SIZE;
         int end = Math.min(ranking.size(), start + PAGE_SIZE);
@@ -204,7 +208,7 @@ public final class FishingUiManager {
             int place = index + 1;
             Material material = place == 1 ? Material.GOLD_INGOT : place <= 3 ? Material.IRON_INGOT : Material.PAPER;
             NamedTextColor color = place == 1 ? NamedTextColor.GOLD : place <= 3 ? NamedTextColor.AQUA : NamedTextColor.GRAY;
-            inventory.setItem(index - start, button(material, "#" + place + " " + entry.name(), color,
+            inventory.setItem(CONTENT[index - start], button(material, "#" + place + " " + entry.name(), color,
                     List.of(Component.text(manager.formatValue(metric, entry), NamedTextColor.WHITE))));
         }
 
@@ -225,7 +229,8 @@ public final class FishingUiManager {
         int maxPage = Math.max(1, (int) Math.ceil(ranking.size() / (double) PAGE_SIZE));
         int page = clampPage(requestedPage, maxPage);
         Inventory inventory = Bukkit.createInventory(new TournamentHolder(page), 54,
-                Component.text("Turnamen Memancing", NamedTextColor.DARK_AQUA));
+                FishingTheme.title("Turnamen Memancing"));
+        FishingTheme.frame(inventory);
 
         if (!manager.isActive()) {
             inventory.setItem(22, button(Material.CLOCK, "Tidak Ada Turnamen Aktif", NamedTextColor.GRAY,
@@ -238,7 +243,7 @@ public final class FishingUiManager {
                 Material material = entry.place() == 1 ? Material.DIAMOND : entry.place() <= 3 ? Material.EMERALD : Material.PAPER;
                 NamedTextColor color = entry.place() == 1 ? NamedTextColor.GOLD
                         : entry.place() <= 3 ? NamedTextColor.AQUA : NamedTextColor.GRAY;
-                inventory.setItem(index - start, button(material, "#" + entry.place() + " " + entry.name(), color,
+                inventory.setItem(CONTENT[index - start], button(material, "#" + entry.place() + " " + entry.name(), color,
                         List.of(
                                 Component.text("Skor: " + manager.formatScore(entry.score()), NamedTextColor.WHITE),
                                 Component.text("Tangkapan: " + entry.catches(), NamedTextColor.GRAY)
@@ -264,22 +269,20 @@ public final class FishingUiManager {
         return inventory != null && (inventory.getHolder() instanceof HubHolder
                 || inventory.getHolder() instanceof FishDexHolder
                 || inventory.getHolder() instanceof LeaderboardHolder
-                || inventory.getHolder() instanceof TournamentHolder);
+                || inventory.getHolder() instanceof TournamentHolder
+                || inventory.getHolder() instanceof DetailHolder);
     }
 
     public void handleClick(Player player, Inventory inventory, int rawSlot) {
+        if (inventory.getHolder() instanceof DetailHolder holder) { detailClick(player, holder, rawSlot); return; }
         if (inventory.getHolder() instanceof HubHolder) {
             switch (rawSlot) {
                 case HUB_FISHDEX -> openFishDex(player, 1);
-                case HUB_ROD -> {
-                    player.closeInventory();
-                    player.performCommand("fishrod info");
-                }
-                case HUB_CONTRACTS -> {
-                    player.closeInventory();
-                    player.performCommand("fishcontracts");
-                }
-                case HUB_MARKET -> plugin.getFishMarketManager().open(player);
+                case HUB_ROD -> openDetail(player, Detail.RODS, 1);
+                case HUB_CONTRACTS -> openDetail(player, Detail.CONTRACTS, 1);
+                case HUB_BAIT -> openDetail(player, Detail.BAIT, 1);
+                case HUB_MILESTONE -> openDetail(player, Detail.MILESTONES, 1);
+                case HUB_SUPPLY, HUB_MARKET -> plugin.getMarketAccessManager().teleportToMarket(player);
                 case HUB_TOURNAMENT -> openTournament(player, 1);
                 case HUB_STATS -> openLeaderboard(player, LeaderboardMetric.CATCHES, 1);
                 case HUB_REFRESH -> openHub(player);
@@ -294,8 +297,7 @@ public final class FishingUiManager {
             else if (rawSlot == SLOT_NEXT) openFishDex(player, holder.page() + 1);
             else if (rawSlot == SLOT_HOME) openHub(player);
             else if (rawSlot == SLOT_INFO) {
-                player.closeInventory();
-                plugin.getMilestoneManager().sendStatus(player);
+                openDetail(player, Detail.MILESTONES, 1);
             }
             return;
         }
@@ -318,6 +320,114 @@ public final class FishingUiManager {
         }
     }
 
+    enum Detail { RODS, CONTRACTS, BAIT, MILESTONES }
+
+    private void openDetail(Player player, Detail detail, int requestedPage) {
+        List<ItemStack> cards = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
+        String name = switch (detail) {
+            case RODS -> "Joran & Tier";
+            case CONTRACTS -> "Kontrak Harian";
+            case BAIT -> "Pilih Umpan";
+            case MILESTONES -> "Pencapaian FishDex";
+        };
+        switch (detail) {
+            case RODS -> {
+                for (RodTierDefinition tier : plugin.getRodRegistry().tiers()) {
+                    cards.add(button(Material.FISHING_ROD, tier.displayName(), NamedTextColor.GOLD, List.of(
+                            Component.text(String.format(Locale.US, "Tarikan %.2fx", tier.reelMultiplier()), FishingTheme.TIDE),
+                            Component.text(String.format(Locale.US, "Luck +%.0f%%", tier.rarityLuck()*100), FishingTheme.MUTED),
+                            Component.text(String.format(Locale.US, "Kecepatan +%.0f%%", tier.biteSpeed()*100), FishingTheme.MUTED),
+                            Component.text("Upgrade melalui NPC perlengkapan", FishingTheme.MUTED))));
+                }
+            }
+            case CONTRACTS -> {
+                for (ContractProgress progress : plugin.getContractManager().progress(player)) {
+                    var def = progress.definition();
+                    cards.add(button(progress.completed() ? Material.ENCHANTED_BOOK : Material.WRITABLE_BOOK,
+                            def.displayName(), progress.completed() ? NamedTextColor.GREEN : NamedTextColor.GOLD, List.of(
+                                    Component.text(def.description(), FishingTheme.IVORY),
+                                    FishingTheme.progress(progress.progress(), def.target()),
+                                    Component.text(plugin.getContractManager().rewardSummary(def), FishingTheme.GOLD),
+                                    Component.text(progress.completed() ? "Selesai" : "Hadiah otomatis saat selesai", FishingTheme.MUTED))));
+                }
+            }
+            case BAIT -> {
+                for (BaitDefinition bait : plugin.getBaitRegistry().definitions().values()) {
+                    int count = plugin.getBaitRegistry().count(player, bait);
+                    boolean selected = bait.id().equals(plugin.getBaitManager().selectedId(player));
+                    cards.add(button(bait.material(), bait.displayName(), selected ? NamedTextColor.GREEN : NamedTextColor.GOLD,
+                            List.of(Component.text("Tersedia: " + count, FishingTheme.IVORY),
+                                    Component.text(selected ? "Sedang dipakai" : count > 0 ? "Klik untuk memilih" : "Tidak tersedia",
+                                            count > 0 ? FishingTheme.TIDE : FishingTheme.MUTED))));
+                    ids.add(bait.id());
+                }
+            }
+            case MILESTONES -> {
+                plugin.getMilestoneManager().evaluate(player, false);
+                for (var milestone : plugin.getMilestoneManager().definitions()) {
+                    boolean claimed = plugin.getMilestoneManager().isClaimed(player, milestone.id());
+                    cards.add(button(claimed ? Material.NETHER_STAR : Material.BOOK,
+                            milestone.displayName(), claimed ? NamedTextColor.GREEN : NamedTextColor.GOLD,
+                            List.of(Component.text(plugin.getMilestoneManager().requirement(player, milestone), FishingTheme.IVORY),
+                                    Component.text(String.format(Locale.US, "Luck permanen +%.0f%%", milestone.luckBonus()*100), FishingTheme.TIDE),
+                                    Component.text(claimed ? "Hadiah diterima" : "Belum tercapai", FishingTheme.MUTED))));
+                }
+            }
+        }
+        int maxPage = Math.max(1, (cards.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+        int page = clampPage(requestedPage, maxPage);
+        int start = (page - 1) * PAGE_SIZE;
+        int end = Math.min(cards.size(), start + PAGE_SIZE);
+        List<String> visibleIds = detail == Detail.BAIT ? List.copyOf(ids.subList(start,end)) : List.of();
+        Inventory inventory = Bukkit.createInventory(new DetailHolder(detail, page, visibleIds), 54, FishingTheme.title(name));
+        FishingTheme.frame(inventory);
+        for (int index = start; index < end; index++) inventory.setItem(CONTENT[index-start], cards.get(index));
+        fillNavigation(inventory, page, maxPage);
+        inventory.setItem(SLOT_HOME, homeButton());
+        if (detail == Detail.BAIT) {
+            inventory.setItem(SLOT_INFO, button(Material.BARRIER, "Tanpa Umpan", NamedTextColor.GOLD,
+                    List.of(Component.text("Nonaktifkan pilihan umpan", FishingTheme.MUTED))));
+        } else if (detail == Detail.MILESTONES) {
+            inventory.setItem(SLOT_INFO, button(Material.COMPASS, "FishDex", NamedTextColor.GOLD,
+                    List.of(Component.text("Kembali ke koleksi ikan", FishingTheme.MUTED))));
+        } else if (detail == Detail.RODS) {
+            inventory.setItem(SLOT_INFO, button(Material.ANVIL, "Kunjungi Perlengkapan", NamedTextColor.GOLD,
+                    List.of(Component.text("Pergi ke pasar dan cari NPC perlengkapan", FishingTheme.MUTED))));
+        }
+        player.openInventory(inventory);
+    }
+
+    private void detailClick(Player player, DetailHolder holder, int slot) {
+        if (slot == SLOT_HOME) { openHub(player); return; }
+        if (slot == SLOT_PREV || slot == SLOT_NEXT) {
+            openDetail(player, holder.detail(), holder.page() + (slot == SLOT_PREV ? -1 : 1));
+            return;
+        }
+        if (slot == SLOT_INFO) {
+            switch (holder.detail()) {
+                case BAIT -> { plugin.getBaitManager().clearSelection(player); openDetail(player, Detail.BAIT, holder.page()); }
+                case MILESTONES -> openFishDex(player, 1);
+                case RODS -> plugin.getMarketAccessManager().teleportToMarket(player);
+                default -> { }
+            }
+            return;
+        }
+        if (holder.detail() != Detail.BAIT) return;
+        for (int i = 0; i < holder.ids().size(); i++) {
+            if (CONTENT[i] != slot) continue;
+            if (!plugin.getBaitManager().select(player, holder.ids().get(i))) {
+                player.sendMessage(Component.text("Umpan tidak tersedia di inventory.", NamedTextColor.RED));
+            }
+            openDetail(player, Detail.BAIT, holder.page());
+            break;
+        }
+    }
+
+    private record DetailHolder(Detail detail, int page, List<String> ids) implements InventoryHolder {
+        @Override public Inventory getInventory() { return null; }
+    }
+
     private ItemStack fishDexCard(FishDefinition fish, FishDexEntry entry) {
         if (!entry.discovered()) {
             return button(Material.GRAY_STAINED_GLASS_PANE, "???", NamedTextColor.DARK_GRAY,
@@ -332,7 +442,7 @@ public final class FishingUiManager {
         if (!fish.requiredBaits().isEmpty()) {
             lore.add(Component.text("Umpan wajib: " + String.join(", ", fish.requiredBaits()), NamedTextColor.GOLD));
         }
-        return button(fish.material(), fish.displayName(), rarityColor(fish.rarity()), lore);
+        return FishingTheme.style(plugin.getFishItemProviderManager().createBaseItem(fish).item(), fish.displayName(), rarityColor(fish.rarity()), lore);
     }
 
     private ItemStack metricButton(LeaderboardMetric metric, LeaderboardMetric selected) {
@@ -343,34 +453,23 @@ public final class FishingUiManager {
     }
 
     private void fillNavigation(Inventory inventory, int page, int maxPage) {
-        inventory.setItem(SLOT_PREV, button(Material.ARROW, "Halaman Sebelumnya", NamedTextColor.AQUA,
+        if (page > 1) inventory.setItem(SLOT_PREV, button(Material.ARROW, "Halaman Sebelumnya", NamedTextColor.AQUA,
                 List.of(Component.text("Halaman " + Math.max(1, page - 1), NamedTextColor.GRAY))));
-        inventory.setItem(SLOT_NEXT, button(Material.ARROW, "Halaman Berikutnya", NamedTextColor.AQUA,
+        if (page < maxPage) inventory.setItem(SLOT_NEXT, button(Material.ARROW, "Halaman Berikutnya", NamedTextColor.AQUA,
                 List.of(Component.text("Halaman " + Math.min(maxPage, page + 1), NamedTextColor.GRAY))));
     }
 
     private ItemStack homeButton() {
-        return button(Material.HEART_OF_THE_SEA, "Menu Memancing", NamedTextColor.AQUA,
-                List.of(Component.text("Kembali ke menu utama", NamedTextColor.GRAY)));
-    }
-
-    private ItemStack filler(Material material) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.empty());
-        item.setItemMeta(meta);
-        return item;
+        return FishingTheme.back("Menu utama Vephilim Fishing");
     }
 
     private ItemStack button(Material material, String name, NamedTextColor color, List<Component> lore) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(name, color).decoration(TextDecoration.ITALIC, false));
-        if (!lore.isEmpty()) {
-            meta.lore(lore.stream().map(line -> line.decoration(TextDecoration.ITALIC, false)).toList());
-        }
-        item.setItemMeta(meta);
-        return item;
+        return FishingTheme.button(material, name, color == NamedTextColor.AQUA ? FishingTheme.TIDE : color, lore);
+    }
+
+    private ItemStack icon(String key, Material material, String name, NamedTextColor color, List<Component> lore) {
+        return FishingTheme.icon(plugin, key, material, name,
+                color == NamedTextColor.AQUA ? FishingTheme.TIDE : color == NamedTextColor.GOLD ? FishingTheme.GOLD : color, lore);
     }
 
     private List<FishDefinition> sortedFish() {

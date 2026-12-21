@@ -4,7 +4,42 @@ Crossplay-first custom fishing progression for Paper servers. Core gameplay stay
 
 ## Current version
 
-`v1.0.1` — Fishing Hub GUI
+`1.4.0-RC1` — Vephilim Fishing foundation
+
+The plugin ID, data folder, PDC namespace, existing commands and fish IDs remain
+`CdrMoonFishing` for safe in-place upgrades. Use `/vephilimfishing`, `/vfish` or
+`/cdrfish` to open the redesigned hub. Do not rename the installed data folder.
+
+- Antique gold / slate inventory theme, 45-slot hub with a centered status card.
+- Paginated FishDex, rod tiers, daily contracts, bait selection, milestones,
+  ranking and tournament menus; arrow-based navigation. The market and supply
+  shops are refreshed without bypassing their Citizens NPC flow.
+- Optional custom ItemsAdder menu icons via `ui.icons` in config.yml; blank IDs
+  and missing assets fall back to vanilla. Pack artwork is not bundled.
+- One minigame HUD renderer, driven by the existing gameplay ticker.
+- Catch identity, custom provider conversion and size metadata finalized before
+  inventory delivery, including overflow drops. Legacy UID-less catches remain
+  accepted unless strict mode is enabled.
+- Configurable optional sale price cap (`economy.max-price-per-catch: 0.0` leaves
+  existing economy unchanged).
+- Post-catch Bukkit API event `id.menki.cdrmoonfishing.api.FishingCatchEvent` for
+  future VephilimProfessions / quest adapters. No external XP or currency is
+  granted by this event alone. Vault continues to handle currency.
+
+Requires Paper 1.21.11 + Java 21. Test on a copy of server data before enabling
+strict catch IDs or installing a new resource pack.
+
+### RC1 manual verification
+
+1. Open /vfish; navigate every menu, change pages, choose/remove bait, return.
+2. Cast and catch common/rare fish: one stable lane HUD, success/failure paths.
+3. Catch with full inventory; recover dropped fish and confirm UID, size and
+   provider model (when configured). Sell once; duplicate UID sale must fail.
+4. At bound Citizens NPCs, test buy, sequential upgrade, sell and return.
+5. Click shift/hotbar/drag and close menus rapidly; items must remain locked.
+6. Confirm old files, balances, collection records and legacy fish remain valid.
+
+Historical documentation below refers to previous releases.
 
 ## v1.0.1 Fishing Hub GUI
 
@@ -210,7 +245,7 @@ gradle clean build
 Output:
 
 ```text
-build/libs/CdrMoonFishing-1.0.1.jar
+build/libs/CdrMoonFishing-1.4.0-RC1.jar
 ```
 
 ## Commands

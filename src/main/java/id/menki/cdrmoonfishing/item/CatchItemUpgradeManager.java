@@ -44,20 +44,19 @@ public final class CatchItemUpgradeManager implements CatchObserver {
 
     @Override
     public void onCatch(Player player, FishDefinition fish, double weight) {
-        FishItemDefinition definition = fish.itemDefinition();
-        if (definition == null || definition.provider() == FishItemProvider.VANILLA) return;
-
+        // Kept for API compatibility; new catches are transformed before delivery.
         int slot = findFreshCatch(player, fish.id(), weight);
         if (slot < 0) return;
-
         ItemStack original = player.getInventory().getItem(slot);
-        if (original == null || !original.hasItemMeta()) return;
+        if (original != null && original.hasItemMeta()) player.getInventory().setItem(slot, upgrade(original, fish));
+    }
 
+    public ItemStack upgrade(ItemStack original, FishDefinition fish) {
+        FishItemDefinition definition = fish.itemDefinition();
+        if (definition == null || definition.provider() == FishItemProvider.VANILLA) return original;
         FishItemProviderManager.ItemResult result = providers.createBaseItem(fish);
-        if (result.fallback()) return;
-
-        ItemStack upgraded = mergeCatchMetadata(original, result.item(), definition, result.providerUsed());
-        player.getInventory().setItem(slot, upgraded);
+        if (result.fallback()) return original;
+        return mergeCatchMetadata(original, result.item(), definition, result.providerUsed());
     }
 
     private int findFreshCatch(Player player, String fishId, double weight) {

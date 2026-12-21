@@ -1,8 +1,6 @@
 package id.menki.cdrmoonfishing.listener;
 
 import id.menki.cdrmoonfishing.CdrMoonFishing;
-import id.menki.cdrmoonfishing.market.MarketAccessManager;
-import id.menki.cdrmoonfishing.ui.FishingActionBarRenderer;
 import id.menki.cdrmoonfishing.ui.FishingUiManager;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -12,17 +10,12 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class FishingUiListener implements Listener {
-    private static final int HUB_MARKET_SLOT = 14;
-
     private final FishingUiManager ui;
-    private final MarketAccessManager marketAccess;
+    private final CdrMoonFishing plugin;
 
-    public FishingUiListener(FishingUiManager ui, MarketAccessManager marketAccess) {
+    public FishingUiListener(FishingUiManager ui) {
         this.ui = ui;
-        this.marketAccess = marketAccess;
-
-        CdrMoonFishing plugin = (CdrMoonFishing) JavaPlugin.getProvidingPlugin(FishingUiListener.class);
-        new FishingActionBarRenderer(plugin).start();
+        this.plugin = (CdrMoonFishing) JavaPlugin.getProvidingPlugin(FishingUiListener.class);
     }
 
     @EventHandler
@@ -34,13 +27,13 @@ public final class FishingUiListener implements Listener {
         int rawSlot = event.getRawSlot();
         if (rawSlot < 0 || rawSlot >= event.getView().getTopInventory().getSize()) return;
 
-        if (event.getView().getTopInventory().getHolder() instanceof FishingUiManager.HubHolder
-                && rawSlot == HUB_MARKET_SLOT) {
-            marketAccess.teleportToMarket(player);
-            return;
-        }
-
-        ui.handleClick(player, event.getView().getTopInventory(), rawSlot);
+        if (!event.isLeftClick() && !event.isRightClick()) return;
+        var top = event.getView().getTopInventory();
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (player.isOnline() && player.getOpenInventory().getTopInventory().equals(top)) {
+                ui.handleClick(player, top, rawSlot);
+            }
+        });
     }
 
     @EventHandler

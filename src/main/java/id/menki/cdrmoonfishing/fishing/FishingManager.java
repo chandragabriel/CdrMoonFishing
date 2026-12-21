@@ -335,12 +335,19 @@ public final class FishingManager {
         double weight = eventManager.rollWeight(session.fish().minWeight(), session.fish().maxWeight());
         weight = Math.round(weight * 100.0) / 100.0;
         ItemStack reward = createFishItem(player, session, weight);
+        reward = plugin.getCatchItemUpgradeManager().upgrade(reward, session.fish());
+        reward = plugin.getCatchSizeManager().tag(reward, session.fish(), weight);
 
-        Map<Integer, ItemStack> leftovers = player.getInventory().addItem(reward);
+        Map<Integer, ItemStack> leftovers = player.getInventory().addItem(reward.clone());
         leftovers.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
 
         CatchRecordResult record = statsManager.recordCatch(player, session.fish(), weight);
         contractManager.recordCatch(player, session.fish(), weight, session);
+        String uid = reward.getItemMeta().getPersistentDataContainer().get(
+                new NamespacedKey(plugin, "catch_uid"), PersistentDataType.STRING);
+        plugin.getServer().getPluginManager().callEvent(new id.menki.cdrmoonfishing.api.FishingCatchEvent(
+                player, UUID.fromString(uid), session.fish().id(), session.fish().rarity(), weight,
+                session.region(), session.depth(), reward));
 
         player.sendTitle("§a§lDAPAT!", "§f" + session.fish().displayName() + " §7• §b" + String.format(Locale.US, "%.2f kg", weight), 5, 45, 10);
         player.sendMessage(Component.text("Berhasil menangkap ", NamedTextColor.GRAY)
@@ -382,6 +389,8 @@ public final class FishingManager {
         lore.add(Component.text("Ditangkap oleh: " + player.getName(), NamedTextColor.DARK_GRAY));
         meta.lore(lore);
 
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "catch_uid"),
+                PersistentDataType.STRING, UUID.randomUUID().toString());
         meta.getPersistentDataContainer().set(fishIdKey, PersistentDataType.STRING, fish.id());
         meta.getPersistentDataContainer().set(rarityKey, PersistentDataType.STRING, fish.rarity().name());
         meta.getPersistentDataContainer().set(weightKey, PersistentDataType.DOUBLE, weight);
@@ -463,23 +472,9 @@ public final class FishingManager {
     }
 
     private void sendBar(Player player, FishingSession session) {
-        EncounterPhase phase = session.fish().phaseAt(session.progress());
-        FishBehavior behavior = phase == null ? session.fish().behavior() : phase.behavior();
-        double[] safe = safeRange(phase);
-        int filled = (int) Math.round((session.tension() / 100.0) * BAR_LENGTH);
-        filled = Math.max(0, Math.min(BAR_LENGTH, filled));
-
-        String bar = "▰".repeat(filled) + "▱".repeat(BAR_LENGTH - filled);
-        NamedTextColor barColor = session.tension() >= safe[0] && session.tension() <= safe[1]
-                ? NamedTextColor.GREEN
-                : (session.tension() <= 10.0 || session.tension() >= 90.0 ? NamedTextColor.RED : NamedTextColor.YELLOW);
-        String state = phase == null ? behavior.displayName().toUpperCase(Locale.ROOT) : phase.displayName().toUpperCase(Locale.ROOT);
-
-        Component actionBar = Component.text("[" + state + "] ", phase == null ? NamedTextColor.DARK_AQUA : NamedTextColor.LIGHT_PURPLE)
-                .append(Component.text("Senar ", NamedTextColor.AQUA))
-                .append(Component.text(bar, barColor))
-                .append(Component.text(String.format(Locale.US, " %.0f%%  Tangkap %.0f%%", session.tension(), session.progress()), NamedTextColor.GRAY));
-        player.sendActionBar(actionBar);
+        if (!plugin.getConfig().getBoolean("ui.action-bar.enabled", true)) return;
+        var renderer = plugin.getActionBarRenderer();
+        if (renderer != null) player.sendActionBar(renderer.render(session));
     }
 
     private double[] safeRange(EncounterPhase phase) {

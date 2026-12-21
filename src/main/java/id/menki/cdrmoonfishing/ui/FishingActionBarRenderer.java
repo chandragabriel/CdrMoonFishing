@@ -7,8 +7,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Locale;
 
@@ -17,43 +15,20 @@ import java.util.Locale;
  * FishingManager owns gameplay state; this class only visualizes it.
  */
 public final class FishingActionBarRenderer {
-    private static final TextColor SAFE = TextColor.color(0xF5F7FA);
-    private static final TextColor WARNING = TextColor.color(0xB8C2CC);
-    private static final TextColor DANGER = TextColor.color(0x66717D);
-    private static final TextColor FRAME = TextColor.color(0xA9B4C0);
-    private static final TextColor MARKER = TextColor.color(0x61D7FF);
-    private static final TextColor PROGRESS = TextColor.color(0x61D7FF);
+    private static final TextColor SAFE = TextColor.color(0x81B8B9);
+    private static final TextColor WARNING = TextColor.color(0x8A8174);
+    private static final TextColor DANGER = TextColor.color(0x934F4F);
+    private static final TextColor FRAME = TextColor.color(0xB79B66);
+    private static final TextColor MARKER = TextColor.color(0xD5B574);
+    private static final TextColor PROGRESS = TextColor.color(0xD5B574);
 
     private final CdrMoonFishing plugin;
-    private BukkitTask task;
 
     public FishingActionBarRenderer(CdrMoonFishing plugin) {
         this.plugin = plugin;
     }
 
-    public void start() {
-        if (task != null) task.cancel();
-        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::renderActiveSessions, 1L, 1L);
-    }
-
-    public void stop() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
-    }
-
-    private void renderActiveSessions() {
-        if (!plugin.getConfig().getBoolean("ui.action-bar.enabled", true)) return;
-        if (plugin.getFishingManager() == null || plugin.getFishingManager().activeCount() <= 0) return;
-
-        for (Player player : plugin.getServer().getOnlinePlayers()) {
-            FishingSession session = plugin.getFishingManager().session(player);
-            if (session != null) player.sendActionBar(render(session));
-        }
-    }
-
-    private Component render(FishingSession session) {
+    public Component render(FishingSession session) {
         int segments = Math.max(12, Math.min(40,
                 plugin.getConfig().getInt("ui.action-bar.segments", 20)));
         String safeGlyph = glyph("ui.action-bar.safe-segment", "█");
@@ -72,7 +47,7 @@ public final class FishingActionBarRenderer {
         int markerIndex = (int) Math.round((tension / 100.0) * (segments - 1));
         markerIndex = Math.max(0, Math.min(segments - 1, markerIndex));
 
-        Component lane = Component.text(prefix == null ? "" : prefix, NamedTextColor.AQUA)
+        Component lane = Component.text(prefix == null ? "" : prefix, FishingTheme.GOLD)
                 .append(Component.text(leftFrame == null ? "[" : leftFrame, FRAME));
 
         for (int index = 0; index < segments; index++) {
@@ -94,7 +69,7 @@ public final class FishingActionBarRenderer {
         lane = lane.append(Component.text(rightFrame == null ? "]" : rightFrame, FRAME));
 
         if (plugin.getConfig().getBoolean("ui.action-bar.show-catch-progress", true)) {
-            lane = lane.append(Component.text(String.format(Locale.US, " %.0f%%", session.progress()), PROGRESS));
+            lane = lane.append(Component.text(String.format(Locale.US, "  %.0f%%", session.progress()), PROGRESS));
         }
 
         if (plugin.getConfig().getBoolean("ui.action-bar.show-tension-percent", false)) {

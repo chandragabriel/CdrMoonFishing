@@ -37,7 +37,7 @@ import java.util.function.ToDoubleFunction;
  * the native FishHook wait/lure windows while keeping the vanilla hook itself.
  */
 public final class RodManager implements Listener {
-    private static final int HUB_ROD_SLOT = 11;
+    private static final int HUB_ROD_SLOT = 13;
 
     private final JavaPlugin plugin;
     private final RodRegistry registry;

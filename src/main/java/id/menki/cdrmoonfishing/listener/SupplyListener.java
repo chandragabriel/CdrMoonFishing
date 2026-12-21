@@ -33,7 +33,14 @@ public final class SupplyListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         int rawSlot = event.getRawSlot();
         if (rawSlot < 0 || rawSlot >= event.getView().getTopInventory().getSize()) return;
-        shop.handleClick(player, rawSlot);
+        if (!event.isLeftClick() && !event.isRightClick()) return;
+        var top = event.getView().getTopInventory();
+        var plugin = org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass());
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (player.isOnline() && player.getOpenInventory().getTopInventory().equals(top)) {
+                shop.handleClick(player, rawSlot);
+            }
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)

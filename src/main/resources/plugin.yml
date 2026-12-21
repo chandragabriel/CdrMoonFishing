@@ -15,7 +15,7 @@ commands:
   cdrfish:
     description: Open the CdrMoonFishing main hub
     usage: /cdrfish
-    aliases: [fish]
+    aliases: [fish, vephilimfishing, vfish]
   fishing:
     description: Main CdrMoonFishing command
     usage: /fishing [bait|stats|givebait|reload|debug|status|cancel]
