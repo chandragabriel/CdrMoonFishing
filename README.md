@@ -4,7 +4,138 @@ Crossplay-first custom fishing progression for Paper servers. Core gameplay stay
 
 ## Current version
 
-`v1.0.1` — Fishing Hub GUI
+`1.4.0-RC2` — Fishing World Expansion
+
+The plugin ID, data folder, PDC namespace, existing commands and fish IDs remain
+`CdrMoonFishing` for safe in-place upgrades. Use `/vephilimfishing`, `/vfish` or
+`/cdrfish` to open the redesigned hub. Do not rename the installed data folder.
+
+- Antique gold / slate inventory theme, 45-slot hub with a centered status card.
+- Paginated FishDex, rod tiers, daily contracts, bait selection, milestones,
+  ranking and tournament menus; arrow-based navigation. The market and supply
+  shops are refreshed without bypassing their Citizens NPC flow.
+- Optional custom ItemsAdder menu icons via `ui.icons` in config.yml; the ten default IDs
+  match the separately shipped [ItemsAdder content pack](assets/itemsadder/).
+  Blank IDs and unavailable assets fall back to vanilla.
+- One minigame HUD renderer, driven by the existing gameplay ticker.
+- Catch identity, custom provider conversion and size metadata finalized before
+  inventory delivery, including overflow drops. Legacy UID-less catches remain
+  accepted unless strict mode is enabled.
+- Configurable optional sale price cap (`economy.max-price-per-catch: 0.0` leaves
+  existing economy unchanged).
+- Post-catch Bukkit API event `id.menki.cdrmoonfishing.api.FishingCatchEvent` for
+  future VephilimProfessions / quest adapters. No external XP or currency is
+  granted by this event alone. Vault continues to handle currency.
+
+Requires Paper 1.21.11 + Java 21. Test on a copy of server data before enabling
+strict catch IDs or installing a new resource pack.
+
+### RC2 — Fishing habitats
+
+37 default species: all 25 legacy species and their settings unchanged, plus 12
+original fantasy fish restricted to six named habitats. `/fishzones` (or
+`/fzones`) opens the habitat guide; the same guide is accessible from FishDex.
+Undiscovered entries still hide their species names but now show habitat, depth,
+bait and time hints. All seven habitat entries (six exclusive zones plus general
+waters) display species progress where applicable.
+
+| Habitat | Exclusive species |
+| --- | --- |
+| Silverleaf River (`river`) | Silverleaf Minnow, Amberfin Trout |
+| Sunreach Coast (`coast`) | Sunreach Sardine, Pearlveil Ray |
+| Mirewood Swamp (`swamp`) | Mossback Pike, Mireglow Eel |
+| Frostveil Waters (`frozen`) | Frostveil Char, Iceglass Koi |
+| Crystal Cavern (`cavern`) | Crystal Cave Loach, Echo Bloom Fish |
+| Abyssal Trench (`deep_sea`) | Abyssal Moonray, Starfall Serpent (three phases) |
+
+Rules are based on the bobber location at bite time, not player position.
+Edit `plugins/CdrMoonFishing/zones.yml` to bind a habitat to specific world
+names, biome keys, depth bounds and optional inclusive X/Z boundaries. The
+highest-priority matching zone wins; equal priorities sort by ID. An explicit
+`zones: []` (or no zones field) means an unrestricted fish; exclusive fish
+cannot roll in other zones even during Fishing Fever. `wild_waters` is the
+fallback for unmatched water. Use `enabled: false` to disable a shipped zone.
+The habitat file is created only when absent; reloads preserve the administrator’s
+zone definitions rather than re-inserting removed zones.
+
+Example of an administrator-defined location:
+
+```yaml
+zones:
+  moon_lake:
+    enabled: true
+    display-name: "Danau Bulan"
+    description: "Contoh saja; ubah koordinat ke lokasi server yang nyata."
+    priority: 120
+    worlds: ["aruvale"]
+    biomes: ["*"]
+    min-depth: 2
+    max-depth: 64
+    min-x: 100
+    max-x: 200
+    min-z: -400
+    max-z: -300
+```
+
+Assign a fish to `zones: ["moon_lake"]` in fish.yml and run `/fishing reload`.
+The example coordinates are illustrative only and are not applied by default.
+New caught items include `catch_zone` and `catch_world` metadata, retained
+during custom item conversion and cooking. The existing Bukkit event now
+provides `getZoneId()` and `getWorldName()` without removing earlier methods.
+
+RC2 adds edible COD/SALMON fantasy species via existing cooking support; new
+recipes and profession-specific XP are not enabled. Custom fish models may
+be linked via the existing ItemsAdder/MMOItems provider in fish.yml, but the
+new species currently use vanilla materials.
+
+**Testing:** `gradle verifyHabitatRules` runs deterministic habitat/eligibility
+checks. In-game: test one fish per habitat, depth boundary, wrong-world cast,
+Fishing Fever, fallback waters, full-inventory drop, resource-pack fallback,
+reload and an old FishDex profile. The 37-species catalog increases collection
+completion denominator; already claimed milestones remain claimed.
+
+### ItemsAdder GUI setup
+
+1. Install the JAR. Copy `assets/itemsadder/contents/vephilim_fishing` from the
+   separate GitHub Actions asset artifact (or repository) into
+   `plugins/ItemsAdder/contents/`. Keep any other namespaces intact.
+2. Regenerate the resource pack with `/iazip` and reconnect with the pack accepted.
+3. Verify `/iaget vephilim_fishing:fishdex`, then open `/vfish`.
+4. Fresh installs and upgrades from v1.3.2 receive the default icon IDs.
+   If RC1 was previously installed with blank IDs, the synchronizer deliberately
+   preserves that administrator configuration. To enable all ten icons, replace
+   only the existing `ui.icons` mapping with the following and run `/fishing reload`:
+
+```yaml
+ui:
+  icons:
+    fishdex: "vephilim_fishing:fishdex"
+    rod: "vephilim_fishing:rod"
+    contracts: "vephilim_fishing:contracts"
+    profile: "vephilim_fishing:profile"
+    market: "vephilim_fishing:market"
+    tournament: "vephilim_fishing:tournament"
+    leaderboard: "vephilim_fishing:leaderboard"
+    bait: "vephilim_fishing:bait"
+    milestones: "vephilim_fishing:milestones"
+    supply: "vephilim_fishing:supply"
+```
+
+Do not replace the rest of the config or remove the existing data folder.
+An empty ID or missing ItemsAdder icon continues to use its vanilla fallback.
+See [Vephilim GUI style guide](docs/VEPHILIM-GUI-STYLE.md) for the shared visual standard.
+
+### RC1 manual verification
+
+1. Open /vfish; navigate every menu, change pages, choose/remove bait, return.
+2. Cast and catch common/rare fish: one stable lane HUD, success/failure paths.
+3. Catch with full inventory; recover dropped fish and confirm UID, size and
+   provider model (when configured). Sell once; duplicate UID sale must fail.
+4. At bound Citizens NPCs, test buy, sequential upgrade, sell and return.
+5. Click shift/hotbar/drag and close menus rapidly; items must remain locked.
+6. Confirm old files, balances, collection records and legacy fish remain valid.
+
+Historical documentation below refers to previous releases.
 
 ## v1.0.1 Fishing Hub GUI
 
@@ -210,7 +341,7 @@ gradle clean build
 Output:
 
 ```text
-build/libs/CdrMoonFishing-1.0.1.jar
+build/libs/CdrMoonFishing-1.4.0-RC2.jar
 ```
 
 ## Commands

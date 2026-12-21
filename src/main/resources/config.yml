@@ -1,6 +1,6 @@
-# CdrMoonFishing v1.3.0
+# Vephilim Fishing / CdrMoonFishing v1.4.0-RC2
 # Key yang belum ada akan digabung otomatis saat startup/reload.
-config-version: 4
+config-version: 6
 
 minigame:
   tick-period: 5
@@ -24,6 +24,19 @@ minigame:
   timeout-seconds: 25
 
 ui:
+  # Built-in menu icon IDs match the separate assets/itemsadder content pack.
+  # Set any ID to an empty string to use its vanilla icon.
+  icons:
+    fishdex: "vephilim_fishing:fishdex"
+    rod: "vephilim_fishing:rod"
+    contracts: "vephilim_fishing:contracts"
+    profile: "vephilim_fishing:profile"
+    market: "vephilim_fishing:market"
+    tournament: "vephilim_fishing:tournament"
+    leaderboard: "vephilim_fishing:leaderboard"
+    bait: "vephilim_fishing:bait"
+    milestones: "vephilim_fishing:milestones"
+    supply: "vephilim_fishing:supply"
   action-bar:
     enabled: true
     segments: 20
@@ -77,6 +90,8 @@ economy:
   enabled: true
   global-multiplier: 1.0
   minimum-price: 1.0
+  # 0 = disabled. Set a server-specific cap after balancing VephilimEconomy.
+  max-price-per-catch: 0.0
   rarity-multipliers:
     COMMON: 1.0
     UNCOMMON: 1.10

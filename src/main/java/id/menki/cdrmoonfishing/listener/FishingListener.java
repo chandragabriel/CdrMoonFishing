@@ -36,7 +36,10 @@ public final class FishingListener implements Listener {
         }
 
         switch (event.getState()) {
-            case FISHING -> rodManager.applyBiteSpeed(event.getPlayer(), event.getHook());
+            case FISHING -> {
+                fishingManager.clearPrepared(event.getPlayer());
+                rodManager.applyBiteSpeed(event.getPlayer(), event.getHook());
+            }
             case BITE -> fishingManager.prepareEncounter(event.getPlayer(), event.getHook().getLocation());
             case CAUGHT_FISH -> {
                 event.setCancelled(true);
@@ -86,6 +89,16 @@ public final class FishingListener implements Listener {
         if (!fishingManager.isActive(event.getPlayer())) return;
         if (event.getPlayer().getInventory().getItemInMainHand().getType() != Material.FISHING_ROD) return;
         fishingManager.reelPulse(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent event) {
+        fishingManager.cancel(event.getPlayer(), false);
+    }
+
+    @EventHandler
+    public void onDeath(org.bukkit.event.entity.PlayerDeathEvent event) {
+        fishingManager.cancel(event.getEntity(), false);
     }
 
     @EventHandler

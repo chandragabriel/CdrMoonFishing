@@ -1,0 +1,87 @@
+info:
+  namespace: vephilim_fishing
+font_images:
+  tension_safe:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/tension_safe.png
+    scale_ratio: 16
+    y_position: 16
+  tension_warning:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/tension_warning.png
+    scale_ratio: 16
+    y_position: 16
+  tension_danger:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/tension_danger.png
+    scale_ratio: 16
+    y_position: 16
+  tension_safe_marker:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/tension_safe_marker.png
+    scale_ratio: 16
+    y_position: 16
+  tension_warning_marker:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/tension_warning_marker.png
+    scale_ratio: 16
+    y_position: 16
+  tension_danger_marker:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/tension_danger_marker.png
+    scale_ratio: 16
+    y_position: 16
+  tension_left_cap:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/tension_left_cap.png
+    scale_ratio: 16
+    y_position: 16
+  tension_right_cap:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/tension_right_cap.png
+    scale_ratio: 16
+    y_position: 16
+  progress_filled:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/progress_filled.png
+    scale_ratio: 8
+    y_position: 0
+  progress_empty:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/progress_empty.png
+    scale_ratio: 8
+    y_position: 0
+  fishing_bite:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/fishing_bite.png
+    scale_ratio: 16
+    y_position: 12
+  fishing_catch:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/hud/fishing_catch.png
+    scale_ratio: 16
+    y_position: 12

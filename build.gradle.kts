@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "id.menki"
-version = "1.3.2"
+version = "1.4.0-RC2.1"
 
 repositories {
     mavenCentral()
@@ -34,4 +34,18 @@ tasks {
     jar {
         archiveBaseName.set("CdrMoonFishing")
     }
+}
+
+// Run pure habitat regression checks during CI without a server or extra test libraries.
+val verifyHabitatRules by tasks.registering(JavaExec::class) {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("id.menki.cdrmoonfishing.zone.FishingZoneChecks")
+}
+tasks.test {
+    // FishingZoneChecks runs independently through JavaExec rather than JUnit.
+    exclude("**/FishingZoneChecks.class")
+}
+tasks.check {
+    dependsOn(verifyHabitatRules)
 }

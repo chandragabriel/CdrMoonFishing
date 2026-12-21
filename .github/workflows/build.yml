@@ -33,3 +33,10 @@ jobs:
         with:
           name: CdrMoonFishing-${{ github.sha }}
           path: build/libs/CdrMoonFishing-*.jar
+
+      - name: Upload ItemsAdder GUI assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: VephilimFishing-GUI-Assets
+          path: assets/itemsadder/
+          if-no-files-found: error

@@ -15,7 +15,7 @@ commands:
   cdrfish:
     description: Open the CdrMoonFishing main hub
     usage: /cdrfish
-    aliases: [fish]
+    aliases: [fish, vephilimfishing, vfish]
   fishing:
     description: Main CdrMoonFishing command
     usage: /fishing [bait|stats|givebait|reload|debug|status|cancel]
@@ -24,6 +24,10 @@ commands:
     description: Open the FishDex GUI
     usage: /fishdex [page]
     aliases: [fdex]
+  fishzones:
+    description: Open the fishing habitat guide
+    usage: /fishzones
+    aliases: [fzones]
   fishmarket:
     description: Travel to and manage the CdrMoonFishing Fish Market
     usage: /fishmarket [warp|price|featured|setspawn|delspawn|bind|unbind|bindings|open]

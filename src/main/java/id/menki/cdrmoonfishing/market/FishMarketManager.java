@@ -5,6 +5,7 @@ import id.menki.cdrmoonfishing.economy.VaultEconomyHook;
 import id.menki.cdrmoonfishing.economy.VaultEconomyHook.DepositResult;
 import id.menki.cdrmoonfishing.model.FishDefinition;
 import id.menki.cdrmoonfishing.registry.FishRegistry;
+import id.menki.cdrmoonfishing.ui.FishingTheme;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -35,12 +36,13 @@ public final class FishMarketManager {
     public static final int SLOT_SELL_ALL = 22;
     public static final int SLOT_SECURITY = 25;
     public static final int SLOT_CLOSE = 26;
+    public static final int SLOT_HOME = 18;
 
-    private static final int PRICE_PAGE_SIZE = 18;
-    private static final int SLOT_PRICE_PREVIOUS = 27;
-    private static final int SLOT_PRICE_LEGEND = 30;
-    private static final int SLOT_PRICE_BACK = 31;
-    private static final int SLOT_PRICE_NEXT = 35;
+    private static final int PRICE_PAGE_SIZE = 21;
+    private static final int SLOT_PRICE_PREVIOUS = 36;
+    private static final int SLOT_PRICE_LEGEND = 39;
+    private static final int SLOT_PRICE_BACK = 40;
+    private static final int SLOT_PRICE_NEXT = 44;
 
     private final CdrMoonFishing plugin;
     private final FishRegistry registry;
@@ -62,7 +64,10 @@ public final class FishMarketManager {
 
     public void open(Player player) {
         Inventory inventory = Bukkit.createInventory(new FishMarketHolder(), 27,
-                Component.text("Pasar Ikan Bulan", NamedTextColor.DARK_AQUA));
+                FishingTheme.title("Pasar Ikan"));
+        FishingTheme.frame(inventory);
+        inventory.setItem(4, button(Material.GOLD_INGOT, "Saldo", NamedTextColor.GOLD, List.of(Component.text(economy.ensureReady() ? economy.format(economy.balance(player)) : "Ekonomi offline", FishingTheme.MUTED))));
+        inventory.setItem(SLOT_HOME, FishingTheme.back("Menu utama Vephilim Fishing"));
 
         inventory.setItem(SLOT_PRICE_LIST, button(Material.WRITABLE_BOOK, "Daftar Harga Semua Ikan", NamedTextColor.AQUA,
                 List.of(
@@ -96,13 +101,15 @@ public final class FishMarketManager {
         int pageCount = Math.max(1, (int) Math.ceil(fish.size() / (double) PRICE_PAGE_SIZE));
         int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
 
-        Inventory inventory = Bukkit.createInventory(new FishPriceListHolder(page), 36,
-                Component.text("Daftar Harga Ikan • " + (page + 1) + "/" + pageCount, NamedTextColor.DARK_AQUA));
+        Inventory inventory = Bukkit.createInventory(new FishPriceListHolder(page), 45,
+                FishingTheme.title("Daftar Harga • " + (page + 1) + "/" + pageCount));
+        FishingTheme.frame(inventory);
 
         int from = page * PRICE_PAGE_SIZE;
         int to = Math.min(fish.size(), from + PRICE_PAGE_SIZE);
         for (int index = from; index < to; index++) {
-            inventory.setItem(index - from, speciesCard(fish.get(index)));
+            int offset = index - from;
+            inventory.setItem(10 + (offset / 7) * 9 + offset % 7, speciesCard(fish.get(index)));
         }
 
         if (page > 0) {
@@ -114,7 +121,7 @@ public final class FishMarketManager {
                         Component.text("🔥 Bisa dimasak di Furnace/Smoker/Campfire", NamedTextColor.GREEN),
                         Component.text("✖ Tidak dapat dimasak", NamedTextColor.DARK_GRAY)
                 )));
-        inventory.setItem(SLOT_PRICE_BACK, button(Material.OAK_DOOR, "Kembali ke Pasar", NamedTextColor.AQUA, List.of()));
+        inventory.setItem(SLOT_PRICE_BACK, FishingTheme.back("Kembali ke pasar"));
         if (page + 1 < pageCount) {
             inventory.setItem(SLOT_PRICE_NEXT, button(Material.ARROW, "Halaman Berikutnya", NamedTextColor.YELLOW,
                     List.of(Component.text("Halaman " + (page + 2), NamedTextColor.GRAY))));
@@ -141,6 +148,7 @@ public final class FishMarketManager {
             case SLOT_SELL_HELD -> { sellHeld(player); refreshNextTick(player); }
             case SLOT_SELL_ALL -> { sellAll(player); refreshNextTick(player); }
             case SLOT_CLOSE -> player.closeInventory();
+            case SLOT_HOME -> plugin.getFishingUiManager().openHub(player);
             default -> { }
         }
     }
@@ -284,7 +292,7 @@ public final class FishMarketManager {
         String fishId = meta.getPersistentDataContainer().get(fishIdKey, PersistentDataType.STRING);
         Double weight = meta.getPersistentDataContainer().get(weightKey, PersistentDataType.DOUBLE);
         String catchUid = meta.getPersistentDataContainer().get(catchUidKey, PersistentDataType.STRING);
-        if (fishId == null || weight == null || weight <= 0.0) return null;
+        if (fishId == null || weight == null || !Double.isFinite(weight) || weight <= 0.0) return null;
 
         FishDefinition fish = registry.get(fishId);
         if (fish == null || fish.basePricePerKg() <= 0.0) return null;
@@ -292,7 +300,7 @@ public final class FishMarketManager {
         int amount = Math.max(1, item.getAmount());
         boolean featured = isFeatured(fish);
         double total = price(fish, weight, amount, featured);
-        if (total <= 0.0) return null;
+        if (!Double.isFinite(total) || total <= 0.0) return null;
         return new FishQuote(fish, weight, amount, total, featured, catchUid);
     }
 
@@ -350,6 +358,8 @@ public final class FishMarketManager {
                 ? Math.max(1.0, plugin.getConfig().getDouble("economy.market.featured-multiplier", 1.35))
                 : 1.0;
         double raw = fish.basePricePerKg() * weight * rarity * global * featuredMultiplier * amount;
+        double cap = plugin.getConfig().getDouble("economy.max-price-per-catch", 0.0);
+        if (Double.isFinite(cap) && cap > 0) raw = Math.min(raw, cap * amount);
         double minimum = Math.max(0.0, plugin.getConfig().getDouble("economy.minimum-price", 1.0)) * amount;
         return roundMoney(Math.max(minimum, raw));
     }
@@ -466,14 +476,8 @@ public final class FishMarketManager {
     }
 
     private ItemStack button(Material material, String name, NamedTextColor color, List<Component> lore) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(name, color).decoration(TextDecoration.ITALIC, false));
-        if (!lore.isEmpty()) meta.lore(lore.stream()
-                .map(line -> line.decoration(TextDecoration.ITALIC, false))
-                .toList());
-        item.setItemMeta(meta);
-        return item;
+        return FishingTheme.button(material, name,
+                color == NamedTextColor.AQUA ? FishingTheme.TIDE : color == NamedTextColor.GOLD ? FishingTheme.GOLD : color, lore);
     }
 
     private void saleMessage(Player player, int amount, double total) {
@@ -489,7 +493,7 @@ public final class FishMarketManager {
 
     private void refreshNextTick(Player player) {
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (player.isOnline()) open(player);
+            if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder() instanceof FishMarketHolder) open(player);
         });
     }
 

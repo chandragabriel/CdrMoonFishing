@@ -8,6 +8,11 @@ public record PreparedEncounter(
         int depth,
         String weather,
         String time,
-        String baitId
+        String baitId,
+        String zoneId,
+        String worldName
 ) {
+    public PreparedEncounter(FishDefinition fish, String region, int depth, String weather, String time, String baitId) {
+        this(fish, region, depth, weather, time, baitId, "wild_waters", "");
+    }
 }

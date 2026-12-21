@@ -12,6 +12,8 @@ public final class FishingSession {
     private final String weather;
     private final String time;
     private final String baitId;
+    private final String zoneId;
+    private final String worldName;
     private final long startedAt;
 
     private double tension;
@@ -22,6 +24,11 @@ public final class FishingSession {
     private String activePhaseId;
 
     public FishingSession(UUID playerId, FishDefinition fish, String region, int depth, String weather, String time, String baitId, double startTension) {
+        this(playerId, fish, region, depth, weather, time, baitId, startTension, "wild_waters", "");
+    }
+
+    public FishingSession(UUID playerId, FishDefinition fish, String region, int depth, String weather, String time,
+                          String baitId, double startTension, String zoneId, String worldName) {
         this.playerId = playerId;
         this.fish = fish;
         this.region = region;
@@ -29,6 +36,8 @@ public final class FishingSession {
         this.weather = weather;
         this.time = time;
         this.baitId = baitId;
+        this.zoneId = zoneId;
+        this.worldName = worldName;
         this.startedAt = System.currentTimeMillis();
         this.tension = startTension;
     }
@@ -40,6 +49,8 @@ public final class FishingSession {
     public String weather() { return weather; }
     public String time() { return time; }
     public String baitId() { return baitId; }
+    public String zoneId() { return zoneId; }
+    public String worldName() { return worldName; }
     public long startedAt() { return startedAt; }
     public double tension() { return tension; }
     public void tension(double tension) { this.tension = tension; }

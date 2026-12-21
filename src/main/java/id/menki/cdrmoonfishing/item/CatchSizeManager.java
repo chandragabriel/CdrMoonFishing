@@ -42,16 +42,20 @@ public final class CatchSizeManager implements CatchObserver {
         ItemStack item = player.getInventory().getItem(slot);
         if (item == null || !item.hasItemMeta()) return;
 
+        player.getInventory().setItem(slot, tag(item, fish, weight));
+    }
+
+    public ItemStack tag(ItemStack item, FishDefinition fish, double weight) {
         FishSizeClass sizeClass = FishSizeClass.fromWeight(fish, weight);
         ItemMeta meta = item.getItemMeta();
+        if (meta.getPersistentDataContainer().has(sizeClassKey, PersistentDataType.STRING)) return item;
         meta.getPersistentDataContainer().set(sizeClassKey, PersistentDataType.STRING, sizeClass.id());
-
         List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
-        int insertAt = lore.isEmpty() ? 0 : Math.max(0, lore.size() - 1);
-        lore.add(insertAt, Component.text("Ukuran: ", NamedTextColor.DARK_GRAY)
+        lore.add(Component.text("Ukuran: ", NamedTextColor.DARK_GRAY)
                 .append(Component.text(sizeClass.displayName(), sizeClass.color())));
         meta.lore(lore);
         item.setItemMeta(meta);
+        return item;
     }
 
     private int findFreshCatch(Player player, String fishId, double weight) {

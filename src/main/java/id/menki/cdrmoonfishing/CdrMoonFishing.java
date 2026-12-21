@@ -18,7 +18,6 @@ import id.menki.cdrmoonfishing.contracts.ContractManager;
 import id.menki.cdrmoonfishing.economy.VaultEconomyHook;
 import id.menki.cdrmoonfishing.fishing.FishingManager;
 import id.menki.cdrmoonfishing.integration.IntegrationManager;
-import id.menki.cdrmoonfishing.item.CatchIdentityManager;
 import id.menki.cdrmoonfishing.item.CatchItemUpgradeManager;
 import id.menki.cdrmoonfishing.item.CatchSizeManager;
 import id.menki.cdrmoonfishing.item.FishItemProviderManager;
@@ -42,11 +41,13 @@ import id.menki.cdrmoonfishing.supply.SupplyShopManager;
 import id.menki.cdrmoonfishing.tournament.TournamentManager;
 import id.menki.cdrmoonfishing.ui.FishingActionBarRenderer;
 import id.menki.cdrmoonfishing.ui.FishingUiManager;
+import id.menki.cdrmoonfishing.zone.FishingZoneRegistry;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class CdrMoonFishing extends JavaPlugin {
     private FishRegistry fishRegistry;
+    private FishingZoneRegistry zoneRegistry;
     private BaitRegistry baitRegistry;
     private RodRegistry rodRegistry;
     private BaitManager baitManager;
@@ -64,7 +65,6 @@ public final class CdrMoonFishing extends JavaPlugin {
     private TournamentManager tournamentManager;
     private GlobalLeaderboardManager globalLeaderboardManager;
     private FishItemProviderManager fishItemProviderManager;
-    private CatchIdentityManager catchIdentityManager;
     private CatchItemUpgradeManager catchItemUpgradeManager;
     private CatchSizeManager catchSizeManager;
     private FishingUiManager fishingUiManager;
@@ -76,6 +76,7 @@ public final class CdrMoonFishing extends JavaPlugin {
         getConfig().options().copyDefaults(true);
         saveConfig();
         saveResource("fish.yml", false);
+        saveResource("zones.yml", false);
         saveResource("bait.yml", false);
         saveResource("rod.yml", false);
         saveResource("contracts.yml", false);
@@ -91,8 +92,11 @@ public final class CdrMoonFishing extends JavaPlugin {
         FishContentMigration.apply(this);
         IndonesianLocalizationMigration.apply(this);
 
+        this.zoneRegistry = new FishingZoneRegistry(this);
+        this.zoneRegistry.reload();
         this.fishRegistry = new FishRegistry(this);
         this.fishRegistry.reload();
+        validateZoneReferences();
         this.baitRegistry = new BaitRegistry(this);
         this.baitRegistry.reload();
         this.rodRegistry = new RodRegistry(this);
@@ -111,7 +115,6 @@ public final class CdrMoonFishing extends JavaPlugin {
         this.rodManager.setCollectionLuckProvider(milestoneManager::collectionLuck);
         this.contractManager = new ContractManager(this, economyHook, baitRegistry, rodManager);
         this.fishItemProviderManager = new FishItemProviderManager(this);
-        this.catchIdentityManager = new CatchIdentityManager(this);
         this.catchItemUpgradeManager = new CatchItemUpgradeManager(this, fishItemProviderManager);
         this.catchSizeManager = new CatchSizeManager(this);
 
@@ -119,9 +122,6 @@ public final class CdrMoonFishing extends JavaPlugin {
         this.playerStatsManager.registerCatchObserver(tournamentManager::recordCatch);
         this.playerStatsManager.registerCatchObserver(rodManager::recordCatch);
         this.playerStatsManager.registerCatchObserver(milestoneManager::recordCatch);
-        this.playerStatsManager.registerCatchObserver(catchIdentityManager);
-        this.playerStatsManager.registerCatchObserver(catchItemUpgradeManager);
-        this.playerStatsManager.registerCatchObserver(catchSizeManager);
         this.globalLeaderboardManager = new GlobalLeaderboardManager(this);
 
         this.fishingManager = new FishingManager(this, fishRegistry, baitManager, playerStatsManager, rodManager, contractManager);
@@ -131,11 +131,10 @@ public final class CdrMoonFishing extends JavaPlugin {
         this.supplyAccessManager = new SupplyAccessManager(this, supplyShopManager);
         this.fishingUiManager = new FishingUiManager(this);
         this.actionBarRenderer = new FishingActionBarRenderer(this);
-        this.actionBarRenderer.start();
         getServer().getPluginManager().registerEvents(new FishingListener(fishingManager, baitManager), this);
         getServer().getPluginManager().registerEvents(new FishCookingListener(this, fishRegistry), this);
         getServer().getPluginManager().registerEvents(new FishMarketListener(fishMarketManager), this);
-        getServer().getPluginManager().registerEvents(new FishingUiListener(fishingUiManager, marketAccessManager), this);
+        getServer().getPluginManager().registerEvents(new FishingUiListener(fishingUiManager), this);
         getServer().getPluginManager().registerEvents(new MarketNpcListener(marketAccessManager), this);
         getServer().getPluginManager().registerEvents(new SupplyListener(supplyShopManager, supplyAccessManager), this);
 
@@ -199,6 +198,13 @@ public final class CdrMoonFishing extends JavaPlugin {
             fishMilestones.setTabCompleter(milestonesCommand);
         } else getLogger().severe("Command 'fishmilestones' is missing from plugin.yml.");
 
+        PluginCommand fishZones = getCommand("fishzones");
+        if (fishZones != null) fishZones.setExecutor((sender, commandLabel, label, args) -> {
+            if (sender instanceof org.bukkit.entity.Player player) fishingUiManager.openZones(player);
+            else sender.sendMessage("Fish habitats: " + zoneRegistry.zones().stream().map(zone -> zone.id() + " (" + zone.displayName() + ")").toList());
+            return true;
+        });
+
         PluginCommand fishDoctor = getCommand("fishdoctor");
         if (fishDoctor != null) fishDoctor.setExecutor(new FishDoctorCommand(this));
         else getLogger().severe("Command 'fishdoctor' is missing from plugin.yml.");
@@ -216,7 +222,6 @@ public final class CdrMoonFishing extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (actionBarRenderer != null) actionBarRenderer.stop();
         if (fishingManager != null) fishingManager.shutdown();
         if (tournamentManager != null) tournamentManager.shutdown();
         if (milestoneManager != null) milestoneManager.shutdown();
@@ -231,7 +236,9 @@ public final class CdrMoonFishing extends JavaPlugin {
         getConfig().options().copyDefaults(true);
         FishContentMigration.apply(this);
         IndonesianLocalizationMigration.apply(this);
+        zoneRegistry.reload();
         fishRegistry.reload();
+        validateZoneReferences();
         baitRegistry.reload();
         rodRegistry.reload();
         if (contractManager != null) contractManager.reload();
@@ -245,10 +252,21 @@ public final class CdrMoonFishing extends JavaPlugin {
         getLogger().info("Configuration auto-sync, localization, registries, Fish Market and Fishing Supply reloaded.");
     }
 
+    public FishingActionBarRenderer getActionBarRenderer() { return actionBarRenderer; }
     public FishingManager getFishingManager() { return fishingManager; }
     public IntegrationManager getIntegrationManager() { return integrationManager; }
     public BaitManager getBaitManager() { return baitManager; }
     public BaitRegistry getBaitRegistry() { return baitRegistry; }
+    private void validateZoneReferences() {
+        for (var fish : fishRegistry.definitions().values()) {
+            for (String id : fishRegistry.requiredZones(fish.id())) {
+                if (!id.equals("*") && zoneRegistry.get(id) == null)
+                    getLogger().warning("Fish " + fish.id() + " refers to an unavailable habitat: " + id);
+            }
+        }
+    }
+
+    public FishingZoneRegistry getZoneRegistry() { return zoneRegistry; }
     public FishRegistry getFishRegistry() { return fishRegistry; }
     public RodRegistry getRodRegistry() { return rodRegistry; }
     public RodManager getRodManager() { return rodManager; }
@@ -262,6 +280,8 @@ public final class CdrMoonFishing extends JavaPlugin {
     public SupplyAccessManager getSupplyAccessManager() { return supplyAccessManager; }
     public TournamentManager getTournamentManager() { return tournamentManager; }
     public GlobalLeaderboardManager getGlobalLeaderboardManager() { return globalLeaderboardManager; }
+    public CatchItemUpgradeManager getCatchItemUpgradeManager() { return catchItemUpgradeManager; }
+    public CatchSizeManager getCatchSizeManager() { return catchSizeManager; }
     public FishItemProviderManager getFishItemProviderManager() { return fishItemProviderManager; }
     public FishingUiManager getFishingUiManager() { return fishingUiManager; }
 }

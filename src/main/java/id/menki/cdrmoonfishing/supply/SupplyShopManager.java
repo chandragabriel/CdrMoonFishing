@@ -1,6 +1,8 @@
 package id.menki.cdrmoonfishing.supply;
 
 import id.menki.cdrmoonfishing.economy.VaultEconomyHook;
+import id.menki.cdrmoonfishing.ui.FishingTheme;
+import id.menki.cdrmoonfishing.CdrMoonFishing;
 import id.menki.cdrmoonfishing.model.BaitDefinition;
 import id.menki.cdrmoonfishing.model.RodTierDefinition;
 import id.menki.cdrmoonfishing.registry.BaitRegistry;
@@ -29,7 +31,8 @@ public final class SupplyShopManager {
     private static final int STARTER_SLOT = 11;
     private static final int UPGRADE_SLOT = 13;
     private static final int BALANCE_SLOT = 15;
-    private static final int[] BAIT_SLOTS = {18, 19, 20, 21, 22};
+    private static final int[] BAIT_SLOTS = {20, 21, 22, 23, 24};
+    private static final int BACK_SLOT = 31;
 
     private final JavaPlugin plugin;
     private final RodManager rodManager;
@@ -54,9 +57,12 @@ public final class SupplyShopManager {
     }
 
     public void open(Player player) {
-        String title = config.getString("gui.title", "Fishing Supply");
-        Inventory inventory = Bukkit.createInventory(new SupplyHolder(), 27, Component.text(title, NamedTextColor.DARK_AQUA));
-        decorate(inventory);
+        String title = config.getString("gui.title", "Perlengkapan Nelayan");
+        if ("Fishing Supply".equals(title)) title = "Perlengkapan Nelayan";
+        Inventory inventory = Bukkit.createInventory(new SupplyHolder(), 36, FishingTheme.title(title));
+        FishingTheme.frame(inventory);
+        inventory.setItem(4, FishingTheme.button(Material.ANVIL, "Perlengkapan Nelayan", FishingTheme.GOLD, List.of(Component.text("Joran dan umpan", FishingTheme.MUTED))));
+        inventory.setItem(BACK_SLOT, FishingTheme.back("Menu utama Vephilim Fishing"));
         inventory.setItem(STARTER_SLOT, starterButton(player));
         inventory.setItem(UPGRADE_SLOT, upgradeButton(player));
         inventory.setItem(BALANCE_SLOT, balanceButton(player));
@@ -69,6 +75,10 @@ public final class SupplyShopManager {
     }
 
     public void handleClick(Player player, int rawSlot) {
+        if (rawSlot == BACK_SLOT && plugin instanceof CdrMoonFishing fishing) {
+            fishing.getFishingUiManager().openHub(player);
+            return;
+        }
         if (rawSlot == STARTER_SLOT) {
             claimStarter(player);
             reopen(player);
@@ -361,7 +371,7 @@ public final class SupplyShopManager {
 
     private void reopen(Player player) {
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (player.isOnline()) open(player);
+            if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder() instanceof SupplyHolder) open(player);
         });
     }
 

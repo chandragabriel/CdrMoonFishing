@@ -1,6 +1,7 @@
 package id.menki.cdrmoonfishing.model;
 
 import id.menki.cdrmoonfishing.item.FishItemDefinition;
+import id.menki.cdrmoonfishing.zone.FishingZone;
 import org.bukkit.Material;
 
 import java.util.List;
@@ -34,7 +35,7 @@ public record FishDefinition(
 
         boolean biomeOk = biomes.isEmpty()
                 || biomes.contains("*")
-                || biomes.stream().anyMatch(entry -> entry.equalsIgnoreCase(biomeName));
+                || biomes.stream().anyMatch(entry -> FishingZone.matchesBiome(entry, biomeName));
 
         boolean weatherOk = weather.isEmpty()
                 || weather.stream().anyMatch(entry -> entry.equalsIgnoreCase("ANY") || entry.equalsIgnoreCase(weatherName));
