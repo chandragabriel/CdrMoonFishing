@@ -35,6 +35,7 @@ public final class FishingUiManager {
     private static final int SLOT_PREV = 45;
     private static final int SLOT_INFO = 49;
     private static final int SLOT_HOME = 52;
+    private static final int SLOT_ZONES = 47;
     private static final int SLOT_NEXT = 53;
 
     private static final int HUB_FISHDEX = 11;
@@ -189,6 +190,8 @@ public final class FishingUiManager {
         lore.add(Component.text("Klik untuk melihat progres milestone.", NamedTextColor.DARK_GRAY));
         inventory.setItem(SLOT_INFO, button(Material.KNOWLEDGE_BOOK, "Progres FishDex", NamedTextColor.AQUA, lore));
         inventory.setItem(SLOT_HOME, homeButton());
+        inventory.setItem(SLOT_ZONES, icon("profile", Material.COMPASS, "Habitat Memancing", NamedTextColor.GOLD,
+                List.of(Component.text("Jelajahi zona dan ikan eksklusif", FishingTheme.MUTED))));
         player.openInventory(inventory);
     }
 
@@ -296,6 +299,7 @@ public final class FishingUiManager {
             if (rawSlot == SLOT_PREV) openFishDex(player, holder.page() - 1);
             else if (rawSlot == SLOT_NEXT) openFishDex(player, holder.page() + 1);
             else if (rawSlot == SLOT_HOME) openHub(player);
+            else if (rawSlot == SLOT_ZONES) openZones(player);
             else if (rawSlot == SLOT_INFO) {
                 openDetail(player, Detail.MILESTONES, 1);
             }
@@ -320,7 +324,10 @@ public final class FishingUiManager {
         }
     }
 
-    enum Detail { RODS, CONTRACTS, BAIT, MILESTONES }
+    enum Detail { RODS, CONTRACTS, BAIT, MILESTONES, ZONES }
+
+    public void openZones(Player player) { openDetail(player, Detail.ZONES, 1); }
+
 
     private void openDetail(Player player, Detail detail, int requestedPage) {
         List<ItemStack> cards = new ArrayList<>();
@@ -330,6 +337,7 @@ public final class FishingUiManager {
             case CONTRACTS -> "Kontrak Harian";
             case BAIT -> "Pilih Umpan";
             case MILESTONES -> "Pencapaian FishDex";
+            case ZONES -> "Habitat Memancing";
         };
         switch (detail) {
             case RODS -> {
@@ -374,6 +382,32 @@ public final class FishingUiManager {
                                     Component.text(claimed ? "Hadiah diterima" : "Belum tercapai", FishingTheme.MUTED))));
                 }
             }
+            case ZONES -> {
+                for (var zone : plugin.getZoneRegistry().zones()) {
+                    var species = plugin.getFishRegistry().definitions().values().stream()
+                            .filter(fish -> plugin.getFishRegistry().exclusiveTo(fish.id(), zone.id())).toList();
+                    int discovered = (int) species.stream().filter(fish -> plugin.getPlayerStatsManager()
+                            .entry(player, fish.id()).discovered()).count();
+                    List<Component> lore = new ArrayList<>();
+                    if (!zone.description().isBlank()) lore.add(Component.text(zone.description(), FishingTheme.IVORY));
+                    lore.add(Component.text("Kedalaman: " + zone.minDepth() + "–" + zone.maxDepth() + " blok", FishingTheme.MUTED));
+                    lore.add(Component.text("Dunia: " + (zone.worlds().isEmpty() || zone.worlds().contains("*")
+                            ? "Semua" : String.join(", ", zone.worlds())), FishingTheme.MUTED));
+                    if (zone.biomes().isEmpty() || zone.biomes().contains("*")) {
+                        lore.add(Component.text("Biome: bebas", FishingTheme.MUTED));
+                    } else {
+                        for (String biome : zone.biomes()) lore.add(Component.text("• " + biome.replace("minecraft:", ""), FishingTheme.MUTED));
+                    }
+                    if (zone.bounded()) {
+                        lore.add(Component.text("X: " + bounds(zone.minX(), zone.maxX()), FishingTheme.MUTED));
+                        lore.add(Component.text("Z: " + bounds(zone.minZ(), zone.maxZ()), FishingTheme.MUTED));
+                    }
+                    lore.add(Component.text("Koleksi eksklusif: " + discovered + "/" + species.size(), FishingTheme.GOLD));
+                    if (!species.isEmpty()) lore.add(FishingTheme.progress(discovered, species.size()));
+                    if (species.isEmpty()) lore.add(Component.text("Ikan umum tetap dapat ditemukan", FishingTheme.MUTED));
+                    cards.add(button(zoneMaterial(zone.id()), zone.displayName(), NamedTextColor.GOLD, lore));
+                }
+            }
         }
         int maxPage = Math.max(1, (cards.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         int page = clampPage(requestedPage, maxPage);
@@ -388,6 +422,8 @@ public final class FishingUiManager {
         if (detail == Detail.BAIT) {
             inventory.setItem(SLOT_INFO, button(Material.BARRIER, "Tanpa Umpan", NamedTextColor.GOLD,
                     List.of(Component.text("Nonaktifkan pilihan umpan", FishingTheme.MUTED))));
+        } else if (detail == Detail.ZONES) {
+            inventory.setItem(SLOT_INFO, FishingTheme.back("Kembali ke FishDex"));
         } else if (detail == Detail.MILESTONES) {
             inventory.setItem(SLOT_INFO, button(Material.COMPASS, "FishDex", NamedTextColor.GOLD,
                     List.of(Component.text("Kembali ke koleksi ikan", FishingTheme.MUTED))));
@@ -407,7 +443,7 @@ public final class FishingUiManager {
         if (slot == SLOT_INFO) {
             switch (holder.detail()) {
                 case BAIT -> { plugin.getBaitManager().clearSelection(player); openDetail(player, Detail.BAIT, holder.page()); }
-                case MILESTONES -> openFishDex(player, 1);
+                case MILESTONES, ZONES -> openFishDex(player, 1);
                 case RODS -> plugin.getMarketAccessManager().teleportToMarket(player);
                 default -> { }
             }
@@ -428,20 +464,47 @@ public final class FishingUiManager {
         @Override public Inventory getInventory() { return null; }
     }
 
-    private ItemStack fishDexCard(FishDefinition fish, FishDexEntry entry) {
-        if (!entry.discovered()) {
-            return button(Material.GRAY_STAINED_GLASS_PANE, "???", NamedTextColor.DARK_GRAY,
-                    List.of(Component.text("Tangkap spesies ini untuk membukanya.", NamedTextColor.GRAY)));
-        }
+    private String bounds(int min, int max) {
+        return (min == Integer.MIN_VALUE ? "bebas" : String.valueOf(min)) + " — "
+                + (max == Integer.MAX_VALUE ? "bebas" : String.valueOf(max));
+    }
 
+    private Material zoneMaterial(String id) {
+        return switch (id) {
+            case "river" -> Material.WATER_BUCKET;
+            case "coast" -> Material.NAUTILUS_SHELL;
+            case "swamp" -> Material.LILY_PAD;
+            case "frozen" -> Material.PACKED_ICE;
+            case "cavern" -> Material.AMETHYST_SHARD;
+            case "deep_sea" -> Material.PRISMARINE_SHARD;
+            default -> Material.COMPASS;
+        };
+    }
+
+    private ItemStack fishDexCard(FishDefinition fish, FishDexEntry entry) {
         List<Component> lore = new ArrayList<>();
-        lore.add(Component.text("Kelangkaan: " + fish.rarity().displayName(), rarityColor(fish.rarity())));
-        lore.add(Component.text("Ditangkap: " + entry.count(), NamedTextColor.GRAY));
-        lore.add(Component.text(String.format(Locale.US, "Terbaik: %.2f kg", entry.bestWeight()), NamedTextColor.GREEN));
-        lore.add(Component.text("Kedalaman: " + fish.minDepth() + "–" + fish.maxDepth(), NamedTextColor.DARK_GRAY));
-        if (!fish.requiredBaits().isEmpty()) {
-            lore.add(Component.text("Umpan wajib: " + String.join(", ", fish.requiredBaits()), NamedTextColor.GOLD));
+        List<String> zones = plugin.getFishRegistry().requiredZones(fish.id());
+        if (zones.isEmpty() || zones.contains("*")) lore.add(Component.text("Habitat: perairan umum", FishingTheme.MUTED));
+        else for (String id : zones) {
+            var zone = plugin.getZoneRegistry().get(id);
+            lore.add(Component.text("Habitat: " + (zone == null ? id + " (nonaktif)" : zone.displayName()), FishingTheme.GOLD));
         }
+        lore.add(Component.text("Kedalaman: " + fish.minDepth() + "–" + fish.maxDepth() + " blok", FishingTheme.MUTED));
+        if (!fish.requiredBaits().isEmpty()) {
+            lore.add(Component.text("Umpan wajib: " + String.join(", ", fish.requiredBaits()), FishingTheme.MUTED));
+        }
+        if (!fish.weather().isEmpty() && !fish.weather().contains("ANY"))
+            lore.add(Component.text("Cuaca: " + String.join(", ", fish.weather()), FishingTheme.MUTED));
+        if (!fish.time().isEmpty() && !fish.time().contains("ANY"))
+            lore.add(Component.text("Waktu: " + String.join(", ", fish.time()), FishingTheme.MUTED));
+
+        if (!entry.discovered()) {
+            lore.add(Component.text("Tangkap spesies ini untuk membukanya.", FishingTheme.MUTED));
+            return button(Material.GRAY_STAINED_GLASS_PANE, "???", NamedTextColor.DARK_GRAY, lore);
+        }
+        lore.add(Component.text("Kelangkaan: " + fish.rarity().displayName(), rarityColor(fish.rarity())));
+        lore.add(Component.text("Ditangkap: " + entry.count(), FishingTheme.MUTED));
+        lore.add(Component.text(String.format(Locale.US, "Terbaik: %.2f kg", entry.bestWeight()), FishingTheme.TIDE));
         return FishingTheme.style(plugin.getFishItemProviderManager().createBaseItem(fish).item(), fish.displayName(), rarityColor(fish.rarity()), lore);
     }
 

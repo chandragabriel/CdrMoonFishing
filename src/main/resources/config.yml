@@ -1,6 +1,6 @@
-# Vephilim Fishing / CdrMoonFishing v1.4.0-RC1.1
+# Vephilim Fishing / CdrMoonFishing v1.4.0-RC2
 # Key yang belum ada akan digabung otomatis saat startup/reload.
-config-version: 5
+config-version: 6
 
 minigame:
   tick-period: 5

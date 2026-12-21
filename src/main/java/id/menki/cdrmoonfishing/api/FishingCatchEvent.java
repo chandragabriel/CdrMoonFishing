@@ -19,10 +19,17 @@ public final class FishingCatchEvent extends PlayerEvent {
     private final double weightKg;
     private final String biome;
     private final int depth;
+    private final String zoneId;
+    private final String worldName;
     private final ItemStack item;
 
     public FishingCatchEvent(Player player, UUID catchId, String fishId, FishRarity rarity,
                              double weightKg, String biome, int depth, ItemStack item) {
+        this(player, catchId, fishId, rarity, weightKg, biome, depth, item, "wild_waters", "");
+    }
+
+    public FishingCatchEvent(Player player, UUID catchId, String fishId, FishRarity rarity,
+                             double weightKg, String biome, int depth, ItemStack item, String zoneId, String worldName) {
         super(player);
         this.catchId = catchId;
         this.fishId = fishId;
@@ -30,6 +37,8 @@ public final class FishingCatchEvent extends PlayerEvent {
         this.weightKg = weightKg;
         this.biome = biome;
         this.depth = depth;
+        this.zoneId = zoneId;
+        this.worldName = worldName;
         this.item = item.clone();
     }
 
@@ -39,6 +48,8 @@ public final class FishingCatchEvent extends PlayerEvent {
     public double getWeightKg() { return weightKg; }
     public String getBiome() { return biome; }
     public int getDepth() { return depth; }
+    public String getZoneId() { return zoneId; }
+    public String getWorldName() { return worldName; }
     public ItemStack getItem() { return item.clone(); }
     @Override public HandlerList getHandlers() { return HANDLERS; }
     public static HandlerList getHandlerList() { return HANDLERS; }

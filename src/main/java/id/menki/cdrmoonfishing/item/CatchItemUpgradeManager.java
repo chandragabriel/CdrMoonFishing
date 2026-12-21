@@ -26,6 +26,8 @@ public final class CatchItemUpgradeManager implements CatchObserver {
     private final NamespacedKey behaviorKey;
     private final NamespacedKey baitKey;
     private final NamespacedKey catchUidKey;
+    private final NamespacedKey zoneKey;
+    private final NamespacedKey worldKey;
     private final NamespacedKey providerKey;
 
     public CatchItemUpgradeManager(JavaPlugin plugin, FishItemProviderManager providers) {
@@ -39,6 +41,8 @@ public final class CatchItemUpgradeManager implements CatchObserver {
         this.behaviorKey = new NamespacedKey(plugin, "behavior");
         this.baitKey = new NamespacedKey(plugin, "bait_used");
         this.catchUidKey = new NamespacedKey(plugin, "catch_uid");
+        this.zoneKey = new NamespacedKey(plugin, "catch_zone");
+        this.worldKey = new NamespacedKey(plugin, "catch_world");
         this.providerKey = new NamespacedKey(plugin, "item_provider");
     }
 
@@ -121,6 +125,8 @@ public final class CatchItemUpgradeManager implements CatchObserver {
         copyString(from, to, behaviorKey);
         copyString(from, to, baitKey);
         copyString(from, to, catchUidKey);
+        copyString(from, to, zoneKey);
+        copyString(from, to, worldKey);
         to.set(providerKey, PersistentDataType.STRING, providerUsed);
 
         upgraded.setItemMeta(providerMeta);

@@ -31,6 +31,7 @@ public final class FishDoctorCommand implements CommandExecutor {
 
         sender.sendMessage(Component.text("Registries", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("- Fish: " + plugin.getFishRegistry().definitions().size(), NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("- Fishing habitats: " + plugin.getZoneRegistry().zones().size(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Baits: " + plugin.getBaitRegistry().definitions().size(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Rod tiers: " + plugin.getRodRegistry().tiers().size(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Contracts: " + plugin.getContractManager().definitionCount(), NamedTextColor.GRAY));

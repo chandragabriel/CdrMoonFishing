@@ -4,7 +4,7 @@ Crossplay-first custom fishing progression for Paper servers. Core gameplay stay
 
 ## Current version
 
-`1.4.0-RC1.1` — Vephilim Fishing asset integration
+`1.4.0-RC2` — Fishing World Expansion
 
 The plugin ID, data folder, PDC namespace, existing commands and fish IDs remain
 `CdrMoonFishing` for safe in-place upgrades. Use `/vephilimfishing`, `/vfish` or
@@ -29,6 +29,70 @@ The plugin ID, data folder, PDC namespace, existing commands and fish IDs remain
 
 Requires Paper 1.21.11 + Java 21. Test on a copy of server data before enabling
 strict catch IDs or installing a new resource pack.
+
+### RC2 — Fishing habitats
+
+37 default species: all 25 legacy species and their settings unchanged, plus 12
+original fantasy fish restricted to six named habitats. `/fishzones` (or
+`/fzones`) opens the habitat guide; the same guide is accessible from FishDex.
+Undiscovered entries still hide their species names but now show habitat, depth,
+bait and time hints. All seven habitat entries (six exclusive zones plus general
+waters) display species progress where applicable.
+
+| Habitat | Exclusive species |
+| --- | --- |
+| Silverleaf River (`river`) | Silverleaf Minnow, Amberfin Trout |
+| Sunreach Coast (`coast`) | Sunreach Sardine, Pearlveil Ray |
+| Mirewood Swamp (`swamp`) | Mossback Pike, Mireglow Eel |
+| Frostveil Waters (`frozen`) | Frostveil Char, Iceglass Koi |
+| Crystal Cavern (`cavern`) | Crystal Cave Loach, Echo Bloom Fish |
+| Abyssal Trench (`deep_sea`) | Abyssal Moonray, Starfall Serpent (three phases) |
+
+Rules are based on the bobber location at bite time, not player position.
+Edit `plugins/CdrMoonFishing/zones.yml` to bind a habitat to specific world
+names, biome keys, depth bounds and optional inclusive X/Z boundaries. The
+highest-priority matching zone wins; equal priorities sort by ID. An explicit
+`zones: []` (or no zones field) means an unrestricted fish; exclusive fish
+cannot roll in other zones even during Fishing Fever. `wild_waters` is the
+fallback for unmatched water. Use `enabled: false` to disable a shipped zone.
+The habitat file is created only when absent; reloads preserve the administrator’s
+zone definitions rather than re-inserting removed zones.
+
+Example of an administrator-defined location:
+
+```yaml
+zones:
+  moon_lake:
+    enabled: true
+    display-name: "Danau Bulan"
+    description: "Contoh saja; ubah koordinat ke lokasi server yang nyata."
+    priority: 120
+    worlds: ["aruvale"]
+    biomes: ["*"]
+    min-depth: 2
+    max-depth: 64
+    min-x: 100
+    max-x: 200
+    min-z: -400
+    max-z: -300
+```
+
+Assign a fish to `zones: ["moon_lake"]` in fish.yml and run `/fishing reload`.
+The example coordinates are illustrative only and are not applied by default.
+New caught items include `catch_zone` and `catch_world` metadata, retained
+during custom item conversion and cooking. The existing Bukkit event now
+provides `getZoneId()` and `getWorldName()` without removing earlier methods.
+
+RC2 adds edible COD/SALMON fantasy species via existing cooking support; new
+recipes and profession-specific XP are not enabled. Custom fish models may
+be linked via the existing ItemsAdder/MMOItems provider in fish.yml, but the
+new species currently use vanilla materials.
+
+**Testing:** `gradle verifyHabitatRules` runs deterministic habitat/eligibility
+checks. In-game: test one fish per habitat, depth boundary, wrong-world cast,
+Fishing Fever, fallback waters, full-inventory drop, resource-pack fallback,
+reload and an old FishDex profile. The 37-species catalog increases collection
+completion denominator; already claimed milestones remain claimed.
 
 ### ItemsAdder GUI setup
 
@@ -277,7 +341,7 @@ gradle clean build
 Output:
 
 ```text
-build/libs/CdrMoonFishing-1.4.0-RC1.1.jar
+build/libs/CdrMoonFishing-1.4.0-RC2.jar
 ```
 
 ## Commands
