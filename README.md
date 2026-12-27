@@ -4,7 +4,72 @@ Crossplay-first custom fishing progression for Paper servers. Core gameplay stay
 
 ## Current version
 
-`1.4.0-RC4` — Per-player GUI fallback
+`1.4.0-RC5` — World access, fishing XP, quests and administration
+
+**Upgrade:** stop Paper, back up plugins/CdrMoonFishing and replace the old JAR.
+Keep the RC4 ItemsAdder pack. Missing config keys are added automatically.
+Run /fishdoctor after startup. No new required plugins or database.
+
+- /fishadmin requires cdrmoonfishing.admin (OP by default). The nine entries edit
+  spawn weights, grant rods/bait to online players, edit base prices per kg,
+  start/stop/cancel tournaments, adjust today's contract targets, manage loaded
+  worlds, toggle features, inspect online statistics and reload configuration.
+  Left/right changes weights, prices or targets by one. Confirm before writing.
+  Back up your data and review custom contract descriptions after target changes.
+- Worlds default to BLACKLIST with no blocked worlds. In WHITELIST mode only
+  names in enabled can fish. disabled always wins. Names ignore case. Edit
+  unloaded worlds in config.yml. A blocked world cancels casting and custom
+  sessions, including vanilla fishing. Existing bait consumption is not refunded.
+  Menus and shops remain available. Example using placeholder world names:
+
+```yaml
+worlds:
+  mode: WHITELIST
+  enabled: [world_rp, wilderness]
+  disabled: [lobby]
+```
+
+- /fishquests or the hub profile opens XP and one-time objectives. Survival
+  and adventure catches earn rounded base XP by rarity plus kg times xp-per-kg.
+  Creative and spectator are excluded. XP and goals live under fisher in the
+  existing players/<uuid>.yml profile and share its normal flush interval.
+  Completed sessions are consumed once, with 32 recent catch IDs as a second
+  guard. Broadcasting the public notification does not modify this tracker.
+- VephilimProfessions RC3.6 provides a read-only profile. This plugin queries
+  vephilim.professions major 1 via aruApiBridgeV1. No external XP or money is
+  minted. By default every profession can earn local XP. Setting
+  fisher.required-professions to a nonempty list requires a matching profile
+  for XP. If that provider is missing or incompatible, restricted XP is skipped.
+  Quests remain independent.
+- Each unique goal ID completes once. Conditions combine species, min-rarity,
+  min-kg per fish, count and total-kg. Use a new ID for a new challenge.
+  BetonQuest integration is optional and off by default. To enable it, define
+  the event in BetonQuest first, then add its ID to the corresponding objective.
+  Example replacing the default objectives list:
+
+```yaml
+quests:
+  enabled: true
+  betonquest: true
+  objectives:
+    - id: river_master
+      name: Pemancing Sungai
+      species: river_carp
+      min-rarity: COMMON
+      min-kg: 0.5
+      count: 3
+      total-kg: 2
+      event: fishing.river_master
+```
+
+  This adapter targets the BetonQuest 2.x q event command owned by BetonQuest.
+  A completion is checkpointed before dispatch. Delivery is best effort. There
+  is no automatic retry after a crash or provider error. Check console and
+  BetonQuest history before manually compensating. A successful command return
+  does not prove that an external reward was paid. The three defaults are local
+  goals only. Run /fishing reload after edits.
+
+### RC4 — Per-player GUI fallback
 
 Replace the old JAR while stopped and keep the existing data folder.
 The optional [ItemsAdder pack](assets/itemsadder/) contains five textures
@@ -396,7 +461,7 @@ gradle clean build
 Output:
 
 ```text
-build/libs/CdrMoonFishing-1.4.0-RC4.jar
+build/libs/CdrMoonFishing-1.4.0-RC5.jar
 ```
 
 ## Commands

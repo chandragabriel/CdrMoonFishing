@@ -42,6 +42,9 @@ import id.menki.cdrmoonfishing.tournament.TournamentManager;
 import id.menki.cdrmoonfishing.ui.FishingActionBarRenderer;
 import id.menki.cdrmoonfishing.ui.FishingUiManager;
 import id.menki.cdrmoonfishing.ui.GuiPresentation;
+import id.menki.cdrmoonfishing.ui.FishingAdmin;
+import id.menki.cdrmoonfishing.fishing.WorldRules;
+import id.menki.cdrmoonfishing.integration.FisherProgress;
 import id.menki.cdrmoonfishing.zone.FishingZoneRegistry;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -70,6 +73,14 @@ public final class CdrMoonFishing extends JavaPlugin {
     private CatchSizeManager catchSizeManager;
     private FishingUiManager fishingUiManager;
     private GuiPresentation gui;
+    private WorldRules worlds;
+    private FisherProgress progress;
+    public WorldRules worlds() { return worlds; }
+    public FisherProgress progress() { return progress; }
+    public void refreshRules() {
+        worlds = WorldRules.read(getConfig());
+        if (progress != null) progress.reload();
+    }
 
     public GuiPresentation gui() { return gui; }
     private FishingActionBarRenderer actionBarRenderer;
@@ -93,6 +104,7 @@ public final class CdrMoonFishing extends JavaPlugin {
         FishContentMigration.apply(this);
         IndonesianLocalizationMigration.apply(this);
 
+        refreshRules();
         this.zoneRegistry = new FishingZoneRegistry(this);
         this.zoneRegistry.reload();
         this.fishRegistry = new FishRegistry(this);
@@ -130,6 +142,7 @@ public final class CdrMoonFishing extends JavaPlugin {
         this.marketAccessManager = new MarketAccessManager(this, fishMarketManager);
         this.supplyShopManager = new SupplyShopManager(this, rodManager, baitRegistry, economyHook);
         this.supplyAccessManager = new SupplyAccessManager(this, supplyShopManager);
+        this.progress = new FisherProgress(this);
         this.gui = new GuiPresentation(this);
         this.fishingUiManager = new FishingUiManager(this);
         getServer().getPluginManager().registerEvents(gui, this);
@@ -141,6 +154,10 @@ public final class CdrMoonFishing extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MarketNpcListener(marketAccessManager), this);
         getServer().getPluginManager().registerEvents(new SupplyListener(supplyShopManager, supplyAccessManager), this);
 
+        FishingAdmin admin = new FishingAdmin(this);
+        getServer().getPluginManager().registerEvents(admin, this);
+        getCommand("fishadmin").setExecutor(admin);
+        getCommand("fishquests").setExecutor(admin);
         PluginCommand cdrFish = getCommand("cdrfish");
         if (cdrFish != null) cdrFish.setExecutor(new FishingHubCommand(fishingUiManager));
         else getLogger().severe("Command 'cdrfish' is missing from plugin.yml.");
@@ -241,6 +258,7 @@ public final class CdrMoonFishing extends JavaPlugin {
         IndonesianLocalizationMigration.apply(this);
         zoneRegistry.reload();
         fishRegistry.reload();
+        refreshRules();
         validateZoneReferences();
         baitRegistry.reload();
         rodRegistry.reload();

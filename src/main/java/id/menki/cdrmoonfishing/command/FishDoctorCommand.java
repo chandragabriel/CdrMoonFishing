@@ -31,6 +31,7 @@ public final class FishDoctorCommand implements CommandExecutor {
 
         sender.sendMessage(Component.text(sender instanceof org.bukkit.entity.Player player
                 ? plugin.gui().describe(player) : "GUI mode: " + plugin.gui().mode(), NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("World: " + plugin.worlds().mode() + " • Misi: " + plugin.progress().goals().size() + " • XP nelayan lokal: " + plugin.getConfig().getBoolean("fisher.enabled"), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("Registries", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("- Fish: " + plugin.getFishRegistry().definitions().size(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Fishing habitats: " + plugin.getZoneRegistry().zones().size(), NamedTextColor.GRAY));

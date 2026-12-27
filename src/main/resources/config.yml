@@ -1,6 +1,6 @@
-# Vephilim Fishing / CdrMoonFishing v1.4.0-RC4
+# Vephilim Fishing / CdrMoonFishing v1.4.0-RC5
 # Key yang belum ada akan digabung otomatis saat startup/reload.
-config-version: 6
+config-version: 7
 
 minigame:
   tick-period: 5
@@ -146,3 +146,25 @@ messages:
   encounter-start: "IKAN TERSANGKUT! Jaga tarikan senar."
   escaped: "Ikannya lepas."
   market-duplicate-blocked: "Identitas tangkapan ini sudah pernah dijual."
+
+# BLACKLIST kosong mempertahankan akses semua world. disabled selalu didahulukan.
+worlds:
+  mode: BLACKLIST
+  enabled: []
+  disabled: []
+
+fisher:
+  enabled: true
+  xp-per-kg: 1.0
+  xp-by-rarity: {COMMON: 2, UNCOMMON: 4, RARE: 8, EPIC: 14, LEGENDARY: 25}
+  # Kosong berarti semua profesi, termasuk tanpa VephilimProfessions.
+  required-professions: []
+
+# Misi satu kali per UUID pemain dan ID misi. Gunakan ID baru untuk misi baru.
+quests:
+  enabled: true
+  betonquest: false
+  objectives:
+    - {id: pertama, name: "Pemancing Pemula", count: 5}
+    - {id: mas, name: "Pemburu Ikan Mas", species: river_carp, count: 3}
+    - {id: langka, name: "Kolektor Langka", min-rarity: RARE, total-kg: 5}

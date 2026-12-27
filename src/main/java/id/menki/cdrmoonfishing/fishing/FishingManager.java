@@ -97,10 +97,14 @@ public final class FishingManager {
         this.ticker = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, period, period);
     }
 
+    public boolean allowed(Player player, String world) {
+        return player.getWorld().getName().equals(world) && plugin.worlds().allows(world);
+    }
+
     public boolean prepareEncounter(Player player, Location hookLocation) {
         if (sessions.containsKey(player.getUniqueId())) return false;
 
-        if (hookLocation == null || hookLocation.getWorld() == null) return false;
+        if (hookLocation == null || hookLocation.getWorld() == null || !allowed(player, hookLocation.getWorld().getName())) return false;
         String region = hookLocation.getBlock().getBiome().getKey().toString();
         String worldName = hookLocation.getWorld().getName();
         int depth = calculateDepth(hookLocation);
@@ -147,7 +151,7 @@ public final class FishingManager {
             prepareEncounter(player, fallbackLocation);
             encounter = prepared.remove(player.getUniqueId());
         }
-        if (encounter == null) return false;
+        if (encounter == null || !allowed(player, encounter.worldName())) return false;
 
         double startTension = clamp(plugin.getConfig().getDouble("minigame.start-tension", 50.0), 0.0, 100.0);
         FishingSession session = new FishingSession(
@@ -195,7 +199,7 @@ public final class FishingManager {
 
         for (FishingSession session : new ArrayList<>(sessions.values())) {
             Player player = plugin.getServer().getPlayer(session.playerId());
-            if (player == null || !player.isOnline()) {
+            if (player == null || !player.isOnline() || !allowed(player, session.worldName())) {
                 sessions.remove(session.playerId());
                 continue;
             }
@@ -320,7 +324,7 @@ public final class FishingManager {
     }
 
     private void completeCatch(Player player, FishingSession session) {
-        sessions.remove(player.getUniqueId());
+        if (!sessions.remove(player.getUniqueId(), session) || !allowed(player, session.worldName())) return;
 
         double weight = eventManager.rollWeight(session.fish().minWeight(), session.fish().maxWeight());
         weight = Math.round(weight * 100.0) / 100.0;
@@ -335,9 +339,11 @@ public final class FishingManager {
         contractManager.recordCatch(player, session.fish(), weight, session);
         String uid = reward.getItemMeta().getPersistentDataContainer().get(
                 new NamespacedKey(plugin, "catch_uid"), PersistentDataType.STRING);
-        plugin.getServer().getPluginManager().callEvent(new id.menki.cdrmoonfishing.api.FishingCatchEvent(
+        var caught = new id.menki.cdrmoonfishing.api.FishingCatchEvent(
                 player, UUID.fromString(uid), session.fish().id(), session.fish().rarity(), weight,
-                session.region(), session.depth(), reward, session.zoneId(), session.worldName()));
+                session.region(), session.depth(), reward, session.zoneId(), session.worldName());
+        plugin.progress().record(caught);
+        plugin.getServer().getPluginManager().callEvent(caught);
 
         player.sendActionBar(plugin.getActionBarRenderer().cue(player, true,
                 session.fish().displayName() + String.format(Locale.US, " • %.2f kg", weight)));

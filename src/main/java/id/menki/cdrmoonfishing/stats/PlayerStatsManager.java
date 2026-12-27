@@ -214,6 +214,26 @@ public final class PlayerStatsManager {
         files.clear();
     }
 
+    public YamlConfiguration fishingProgress(UUID uuid) {
+        return profile(uuid);
+    }
+
+    public void progressChanged(UUID uuid) {
+        if (cache.containsKey(uuid)) dirty.add(uuid);
+    }
+
+    // Only for completed objectives that may trigger an external reward.
+    public boolean checkpoint(UUID uuid) {
+        var old = writes.remove(uuid);
+        if (old != null) old.join();
+        if (!persist(file(uuid), profile(uuid).saveToString())) {
+            dirty.add(uuid);
+            return false;
+        }
+        dirty.remove(uuid);
+        return true;
+    }
+
     private YamlConfiguration profile(UUID uuid) {
         leaving.remove(uuid);
         return cache.computeIfAbsent(uuid, ignored -> AtomicYaml.read(file(uuid)));

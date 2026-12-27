@@ -108,6 +108,7 @@ public final class FishingUiManager {
         FishDefinition featured = plugin.getFishMarketManager().featuredFish();
         List<Component> statusLore = new ArrayList<>();
         statusLore.add(Component.text("Pemain: " + player.getName(), NamedTextColor.WHITE));
+        statusLore.add(Component.text("XP nelayan: " + plugin.getPlayerStatsManager().fishingProgress(player.getUniqueId()).getLong("fisher.xp") + " • Klik untuk misi", FishingTheme.GOLD));
         statusLore.add(Component.text(String.format(Locale.US, "FishDex: %.1f%%", completion), NamedTextColor.AQUA));
         statusLore.add(Component.text("Umpan: " + (selectedBait == null ? "Tidak Ada" : selectedBait.displayName()),
                 selectedBait == null ? NamedTextColor.GRAY : NamedTextColor.GOLD));
@@ -273,6 +274,7 @@ public final class FishingUiManager {
         if (inventory.getHolder() instanceof DetailHolder holder) { detailClick(player, holder, rawSlot); return; }
         if (inventory.getHolder() instanceof HubHolder) {
             switch (rawSlot) {
+                case HUB_STATUS -> player.performCommand("cdrmoonfishing:fishquests");
                 case HUB_FISHDEX -> openFishDex(player, 1);
                 case HUB_ROD -> openDetail(player, Detail.RODS, 1);
                 case HUB_CONTRACTS -> openDetail(player, Detail.CONTRACTS, 1);

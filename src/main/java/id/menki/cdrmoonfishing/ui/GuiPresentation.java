@@ -54,7 +54,7 @@ public final class GuiPresentation implements Listener {
         if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED) return;
         Inventory top = player.getOpenInventory().getTopInventory();
         if (!plugin.getFishingUiManager().isManaged(top) && !plugin.getFishMarketManager().isMarket(top)
-                && !(top.getHolder() instanceof SupplyShopManager.SupplyHolder)) return;
+                && !(top.getHolder() instanceof FishingAdmin.Menu) && !(top.getHolder() instanceof SupplyShopManager.SupplyHolder)) return;
         // Do not reopen shops programmatically: keep the NPC access check intact.
         if (!"VANILLA".equalsIgnoreCase(mode()) && !forced(player)) {
             player.closeInventory();

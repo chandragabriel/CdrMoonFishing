@@ -30,6 +30,20 @@ public final class FishingListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFish(PlayerFishEvent event) {
+        PlayerFishEvent.State state = event.getState();
+        if (!fishingManager.allowed(event.getPlayer(), event.getHook().getWorld().getName())) {
+            fishingManager.cancel(event.getPlayer(), false);
+            if (state == PlayerFishEvent.State.FISHING) {
+                event.setCancelled(true);
+                event.getPlayer().sendActionBar(net.kyori.adventure.text.Component.text("Memancing dinonaktifkan di world ini."));
+            } else if (state == PlayerFishEvent.State.CAUGHT_FISH) {
+                event.setCancelled(true);
+                event.setExpToDrop(0);
+                if (event.getCaught() != null) event.getCaught().remove();
+                event.getHook().remove();
+            }
+            return;
+        }
         if (fishingManager.isActive(event.getPlayer())) {
             event.setCancelled(true);
             return;

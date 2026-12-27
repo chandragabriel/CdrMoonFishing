@@ -11,7 +11,16 @@ softdepend:
   - Citizens
   - floodgate
   - Geyser-Spigot
+  - VephilimProfessions
+  - BetonQuest
 commands:
+  fishadmin:
+    description: Kelola memancing
+    permission: cdrmoonfishing.admin
+    usage: /fishadmin
+  fishquests:
+    description: Lihat XP nelayan dan misi memancing
+    usage: /fishquests
   cdrfish:
     description: Open the CdrMoonFishing main hub
     usage: /cdrfish
