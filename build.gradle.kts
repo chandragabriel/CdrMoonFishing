@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "id.menki"
-version = "1.4.0-RC3"
+version = "1.4.0-RC4"
 
 repositories {
     mavenCentral()
@@ -58,3 +58,11 @@ val verifyTransactions by tasks.registering(JavaExec::class) {
 }
 tasks.test { exclude("**/TransactionChecks.class") }
 tasks.check { dependsOn(verifyTransactions) }
+
+val verifyGui by tasks.registering(JavaExec::class) {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("id.menki.cdrmoonfishing.ui.GuiChecks")
+}
+tasks.test { exclude("**/GuiChecks.class") }
+tasks.check { dependsOn(verifyGui) }

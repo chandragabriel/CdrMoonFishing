@@ -18,7 +18,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -34,7 +33,7 @@ public final class SupplyShopManager {
     private static final int[] BAIT_SLOTS = {20, 21, 22, 23, 24};
     private static final int BACK_SLOT = 31;
 
-    private final JavaPlugin plugin;
+    private final CdrMoonFishing plugin;
     private final RodManager rodManager;
     private final BaitRegistry baitRegistry;
     private final VaultEconomyHook economy;
@@ -42,7 +41,7 @@ public final class SupplyShopManager {
     private YamlConfiguration config;
     private final Map<Integer, String> baitBySlot = new LinkedHashMap<>();
 
-    public SupplyShopManager(JavaPlugin plugin, RodManager rodManager, BaitRegistry baitRegistry, VaultEconomyHook economy) {
+    public SupplyShopManager(CdrMoonFishing plugin, RodManager rodManager, BaitRegistry baitRegistry, VaultEconomyHook economy) {
         this.plugin = plugin;
         this.rodManager = rodManager;
         this.baitRegistry = baitRegistry;
@@ -59,8 +58,7 @@ public final class SupplyShopManager {
     public void open(Player player) {
         String title = config.getString("gui.title", "Perlengkapan Nelayan");
         if ("Fishing Supply".equals(title)) title = "Perlengkapan Nelayan";
-        Inventory inventory = Bukkit.createInventory(new SupplyHolder(), 36, FishingTheme.title(title));
-        FishingTheme.frame(inventory);
+        Inventory inventory = plugin.gui().create(player, new SupplyHolder(), 36, title, "rows4");
         inventory.setItem(4, FishingTheme.button(Material.ANVIL, "Perlengkapan Nelayan", FishingTheme.GOLD, List.of(Component.text("Joran dan umpan", FishingTheme.MUTED))));
         inventory.setItem(BACK_SLOT, FishingTheme.back("Menu utama Vephilim Fishing"));
         inventory.setItem(STARTER_SLOT, starterButton(player));
@@ -75,8 +73,8 @@ public final class SupplyShopManager {
     }
 
     public void handleClick(Player player, int rawSlot) {
-        if (rawSlot == BACK_SLOT && plugin instanceof CdrMoonFishing fishing) {
-            fishing.getFishingUiManager().openHub(player);
+        if (rawSlot == BACK_SLOT) {
+            plugin.getFishingUiManager().openHub(player);
             return;
         }
         if (rawSlot == STARTER_SLOT) {

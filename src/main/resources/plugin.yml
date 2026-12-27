@@ -18,7 +18,7 @@ commands:
     aliases: [fish, vephilimfishing, vfish]
   fishing:
     description: Main CdrMoonFishing command
-    usage: /fishing [bait|stats|givebait|reload|debug|status|cancel]
+    usage: /fishing [gui|bait|stats|givebait|reload|debug|status|cancel]
     aliases: [moonfishing, cmf]
   fishdex:
     description: Open the FishDex GUI

@@ -1,4 +1,4 @@
-# Vephilim Fishing / CdrMoonFishing v1.4.0-RC2
+# Vephilim Fishing / CdrMoonFishing v1.4.0-RC4
 # Key yang belum ada akan digabung otomatis saat startup/reload.
 config-version: 6
 
@@ -22,6 +22,23 @@ minigame:
   progress-per-safe-tick: 4.0
   progress-loss-outside: 1.5
   timeout-seconds: 25
+
+gui:
+  # AUTO menunggu pack berhasil dimuat. VANILLA menonaktifkan tampilan custom.
+  mode: AUTO
+  custom-background: true
+  custom-icons: true
+  # Hanya CUSTOM + false mengizinkan status belum diketahui (pack lokal).
+  # Penolakan, kegagalan, Bedrock dan aset hilang selalu memakai fallback.
+  vanilla-fallback: true
+  # Untuk beberapa pack, isi UUID pack ItemsAdder yang dikirim server.
+  pack-id: ""
+  backgrounds:
+    hub: "vephilim_fishing:gui_hub"
+    rows3: "vephilim_fishing:gui_rows3"
+    rows4: "vephilim_fishing:gui_rows4"
+    rows5: "vephilim_fishing:gui_rows5"
+    rows6: "vephilim_fishing:gui_rows6"
 
 ui:
   # Built-in menu icon IDs match the separate assets/itemsadder content pack.

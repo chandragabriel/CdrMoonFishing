@@ -4,7 +4,33 @@ Crossplay-first custom fishing progression for Paper servers. Core gameplay stay
 
 ## Current version
 
-`1.4.0-RC3` — Market and reward persistence
+`1.4.0-RC4` — Per-player GUI fallback
+
+Replace the old JAR while stopped and keep the existing data folder.
+The optional [ItemsAdder pack](assets/itemsadder/) contains five textures
+for the hub and the 3–6 row menus. The plugin preserves menu slots, NPC access,
+gameplay items and the existing ui.icons IDs. These settings only affect menus.
+
+- AUTO waits for a successful pack status. Missing backgrounds retain the
+  standard chest frame. Missing icons fall back individually. Detected Bedrock
+  clients, rejected packs and failed downloads always get vanilla menus.
+- VANILLA disables menu textures and custom menu icons for everyone.
+- CUSTOM prefers the pack with the same safety checks. For manually installed
+  local packs only, CUSTOM plus gui.vanilla-fallback=false permits unknown
+  status when no pack UUID is pinned. This can show missing glyphs.
+- gui.custom-background and gui.custom-icons work independently. On multi-pack
+  servers set gui.pack-id to the actual ItemsAdder resource pack UUID, then
+  reconnect. Without this value the last pack event is used. A server cannot
+  verify individual texture files on a client. A server enforcing mandatory
+  packs can disconnect players before they can use fallback.
+- /fishing gui reports the current mode. /fishing gui vanilla stores a personal
+  override in player data. /fishing gui auto removes it. /fishdoctor includes
+  the configured mode. Use /fishing reload and reopen menus after config edits.
+  A pack change may close an open custom menu. Reopen shops through their NPC.
+- Run gradle clean check to verify the GUI selection matrix and simulated font
+  provider. Check in game on Java with the actual pack and on Bedrock.
+
+### RC3 — Market and reward persistence
 
 Stop the server, back up plugins/CdrMoonFishing, replace the old plugin JAR
 and restart. Keep existing data and UI assets. Run /fishdoctor after startup.
@@ -370,7 +396,7 @@ gradle clean build
 Output:
 
 ```text
-build/libs/CdrMoonFishing-1.4.0-RC3.jar
+build/libs/CdrMoonFishing-1.4.0-RC4.jar
 ```
 
 ## Commands

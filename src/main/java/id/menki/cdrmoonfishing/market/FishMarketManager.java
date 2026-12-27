@@ -63,9 +63,7 @@ public final class FishMarketManager {
     }
 
     public void open(Player player) {
-        Inventory inventory = Bukkit.createInventory(new FishMarketHolder(), 27,
-                FishingTheme.title("Pasar Ikan"));
-        FishingTheme.frame(inventory);
+        Inventory inventory = plugin.gui().create(player, new FishMarketHolder(), 27, "Pasar Ikan", "rows3");
         inventory.setItem(4, button(Material.GOLD_INGOT, "Saldo", NamedTextColor.GOLD, List.of(Component.text(economy.ensureReady() ? economy.format(economy.balance(player)) : "Ekonomi offline", FishingTheme.MUTED))));
         inventory.setItem(SLOT_HOME, FishingTheme.back("Menu utama Vephilim Fishing"));
 
@@ -101,9 +99,7 @@ public final class FishMarketManager {
         int pageCount = Math.max(1, (int) Math.ceil(fish.size() / (double) PRICE_PAGE_SIZE));
         int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
 
-        Inventory inventory = Bukkit.createInventory(new FishPriceListHolder(page), 45,
-                FishingTheme.title("Daftar Harga • " + (page + 1) + "/" + pageCount));
-        FishingTheme.frame(inventory);
+        Inventory inventory = plugin.gui().create(player, new FishPriceListHolder(page), 45, "Daftar Harga • " + (page + 1) + "/" + pageCount, "rows5");
 
         int from = page * PRICE_PAGE_SIZE;
         int to = Math.min(fish.size(), from + PRICE_PAGE_SIZE);

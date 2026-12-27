@@ -41,6 +41,7 @@ import id.menki.cdrmoonfishing.supply.SupplyShopManager;
 import id.menki.cdrmoonfishing.tournament.TournamentManager;
 import id.menki.cdrmoonfishing.ui.FishingActionBarRenderer;
 import id.menki.cdrmoonfishing.ui.FishingUiManager;
+import id.menki.cdrmoonfishing.ui.GuiPresentation;
 import id.menki.cdrmoonfishing.zone.FishingZoneRegistry;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -68,6 +69,9 @@ public final class CdrMoonFishing extends JavaPlugin {
     private CatchItemUpgradeManager catchItemUpgradeManager;
     private CatchSizeManager catchSizeManager;
     private FishingUiManager fishingUiManager;
+    private GuiPresentation gui;
+
+    public GuiPresentation gui() { return gui; }
     private FishingActionBarRenderer actionBarRenderer;
 
     @Override
@@ -75,13 +79,10 @@ public final class CdrMoonFishing extends JavaPlugin {
         saveDefaultConfig();
         getConfig().options().copyDefaults(true);
         saveConfig();
-        saveResource("fish.yml", false);
-        saveResource("zones.yml", false);
-        saveResource("bait.yml", false);
-        saveResource("rod.yml", false);
-        saveResource("contracts.yml", false);
-        saveResource("milestones.yml", false);
-        saveResource("supply.yml", false);
+        for (String resource : java.util.List.of("fish.yml", "zones.yml", "bait.yml", "rod.yml",
+                "contracts.yml", "milestones.yml", "supply.yml")) {
+            if (!new java.io.File(getDataFolder(), resource).exists()) saveResource(resource, false);
+        }
 
         // Keep installed YAML files synchronized with the defaults bundled in
         // the new JAR. Missing keys are added, existing admin values are kept.
@@ -129,7 +130,9 @@ public final class CdrMoonFishing extends JavaPlugin {
         this.marketAccessManager = new MarketAccessManager(this, fishMarketManager);
         this.supplyShopManager = new SupplyShopManager(this, rodManager, baitRegistry, economyHook);
         this.supplyAccessManager = new SupplyAccessManager(this, supplyShopManager);
+        this.gui = new GuiPresentation(this);
         this.fishingUiManager = new FishingUiManager(this);
+        getServer().getPluginManager().registerEvents(gui, this);
         this.actionBarRenderer = new FishingActionBarRenderer(this);
         getServer().getPluginManager().registerEvents(new FishingListener(fishingManager, baitManager), this);
         getServer().getPluginManager().registerEvents(new FishCookingListener(this, fishRegistry), this);

@@ -29,6 +29,7 @@ public final class FishingCommand implements CommandExecutor, TabCompleter {
         if (args.length == 0) {
             sender.sendMessage(Component.text("CdrMoonFishing v" + plugin.getPluginMeta().getVersion(), NamedTextColor.AQUA));
             sender.sendMessage(Component.text("Gunakan /fish untuk membuka menu utama.", NamedTextColor.GRAY));
+            sender.sendMessage(Component.text("/fishing gui [auto|vanilla]", NamedTextColor.GRAY));
             sender.sendMessage(Component.text("/fishdex [halaman]", NamedTextColor.GRAY));
             sender.sendMessage(Component.text("/" + label + " stats [player]", NamedTextColor.GRAY));
             sender.sendMessage(Component.text("/" + label + " bait [id|none]", NamedTextColor.GRAY));
@@ -44,6 +45,21 @@ public final class FishingCommand implements CommandExecutor, TabCompleter {
 
         String sub = args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
+            case "gui" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("Gunakan /fishdoctor untuk mengecek konfigurasi GUI.");
+                    return true;
+                }
+                if (args.length == 2 && (args[1].equalsIgnoreCase("vanilla") || args[1].equalsIgnoreCase("auto"))) {
+                    plugin.gui().preferVanilla(player, args[1].equalsIgnoreCase("vanilla"));
+                    plugin.getFishingUiManager().openHub(player);
+                } else if (args.length > 1) {
+                    sender.sendMessage("/fishing gui [auto|vanilla]");
+                    return true;
+                }
+                sender.sendMessage(Component.text(plugin.gui().describe(player), NamedTextColor.GOLD));
+                return true;
+            }
             case "stats" -> {
                 Player target;
                 if (args.length >= 2) {
@@ -225,12 +241,16 @@ public final class FishingCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> options = new ArrayList<>(List.of("bait", "stats", "debug", "cancel"));
+            List<String> options = new ArrayList<>(List.of("gui", "bait", "stats", "debug", "cancel"));
             if (sender.hasPermission("cdrmoonfishing.admin")) {
                 options.add("givebait"); options.add("status"); options.add("reload");
             }
             String prefix = args[0].toLowerCase(Locale.ROOT);
             return options.stream().filter(option -> option.startsWith(prefix)).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("gui")) {
+            return List.of("auto", "vanilla").stream()
+                    .filter(value -> value.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
         if (args[0].equalsIgnoreCase("bait") && args.length == 2) {
             List<String> options = new ArrayList<>(plugin.getBaitRegistry().definitions().keySet());

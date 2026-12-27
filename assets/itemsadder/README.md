@@ -1,4 +1,17 @@
-# VephilimFishing — GUI Assets
+# VephilimFishing — GUI Assets RC4
+
+## Pemasangan RC4
+- Backup folder contents dan gabungkan folder contents di ZIP ke plugins/ItemsAdder/.
+- Jika sudah memakai paket RC3 lengkap, cukup tambahkan configs/fishing_backgrounds.yml
+  dan textures/font/gui/ di dalam namespace vephilim_fishing. Pertahankan modifikasi lokal.
+- Buat ulang pack dengan /iazip, lalu masuk kembali dan terima pack.
+- Coba /fish, /fishdex dan /fishing gui. Untuk memaksa tampilan biasa gunakan
+  /fishing gui vanilla. Kembalikan dengan /fishing gui auto.
+- Untuk beberapa pack, isi gui.pack-id di config.yml CdrMoonFishing dengan UUID
+  pack ItemsAdder yang dikirim server. Hindari UUID acak atau UUID pemain.
+- Latar 176 px untuk posisi slot standar Java. Periksa posisi pada klien asli.
+  Jika bergeser, gunakan gui.custom-background: false lalu /fishing reload.
+
 
 Target: Minecraft Java Edition 1.21.11, ItemsAdder 4.0.13+ (choose a release explicitly compatible with your server version).
 Namespace: vephilim_fishing
