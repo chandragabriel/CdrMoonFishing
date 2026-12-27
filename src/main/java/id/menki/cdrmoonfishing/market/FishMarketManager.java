@@ -214,7 +214,11 @@ public final class FishMarketManager {
         player.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
         DepositResult deposit = economy.deposit(player, quote.totalValue());
         if (!deposit.success()) {
-            if (reservedUid != null) soldLedger.unmarkSold(reservedUid);
+            if (deposit.uncertain()) {
+                reviewSale(player, quote.totalValue(), String.valueOf(reservedUid));
+            } else if (reservedUid != null && !soldLedger.unmarkSold(reservedUid)) {
+                reviewSale(player, quote.totalValue(), reservedUid);
+            }
             restoreItem(player, backup);
             player.sendMessage(Component.text("Penjualan gagal: " + deposit.error(), NamedTextColor.RED));
             return new SaleResult(false, 0, 0.0);
@@ -230,7 +234,6 @@ public final class FishMarketManager {
         ItemStack[] storage = player.getInventory().getStorageContents();
         List<Integer> slots = new ArrayList<>();
         List<ItemStack> backups = new ArrayList<>();
-        List<String> identities = new ArrayList<>();
         Set<String> seenInBatch = new HashSet<>();
         double total = 0.0;
         int count = 0;
@@ -244,7 +247,6 @@ public final class FishMarketManager {
             if (quote.catchUid() != null && !seenInBatch.add(quote.catchUid())) { rejected++; continue; }
             slots.add(slot);
             backups.add(item.clone());
-            identities.add(quote.catchUid());
             total += quote.totalValue();
             count += quote.amount();
         }
@@ -256,21 +258,17 @@ public final class FishMarketManager {
             return new SaleResult(false, 0, 0.0);
         }
 
-        List<String> reserved = new ArrayList<>();
-        for (String uid : identities) {
-            if (uid == null) continue;
-            if (!soldLedger.markSold(uid)) {
-                for (String rollback : reserved) soldLedger.unmarkSold(rollback);
-                player.sendMessage(Component.text("Penjualan diblokir: ada ID tangkapan yang sudah dijual atau ledger gagal disimpan.", NamedTextColor.RED));
-                return new SaleResult(false, 0, 0.0);
-            }
-            reserved.add(uid);
+        if (!soldLedger.update(seenInBatch, true)) {
+            player.sendMessage(Component.text("Penjualan diblokir: gagal menyimpan ID tangkapan.", NamedTextColor.RED));
+            return new SaleResult(false, 0, 0.0);
         }
 
         for (int slot : slots) player.getInventory().setItem(slot, null);
         DepositResult deposit = economy.deposit(player, total);
         if (!deposit.success()) {
-            for (String uid : reserved) soldLedger.unmarkSold(uid);
+            if (deposit.uncertain() || !soldLedger.update(seenInBatch, false)) {
+                reviewSale(player, total, seenInBatch.toString());
+            }
             for (int i = 0; i < slots.size(); i++) {
                 int slot = slots.get(i);
                 ItemStack backup = backups.get(i);
@@ -377,6 +375,12 @@ public final class FishMarketManager {
     private boolean isFeatured(FishDefinition fish) {
         FishDefinition featured = featuredFish();
         return featured != null && featured.id().equalsIgnoreCase(fish.id());
+    }
+
+    private void reviewSale(Player player, double amount, String ids) {
+        plugin.getLogger().severe("Verify sale against Vault before releasing IDs: player="
+                + player.getUniqueId() + " amount=" + amount + " ids=" + ids);
+        player.sendMessage(Component.text("Hubungi admin untuk verifikasi pembayaran sebelum menjual ulang.", NamedTextColor.RED));
     }
 
     private boolean marketReady(Player player) {

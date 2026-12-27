@@ -4,7 +4,36 @@ Crossplay-first custom fishing progression for Paper servers. Core gameplay stay
 
 ## Current version
 
-`1.4.0-RC2` — Fishing World Expansion
+`1.4.0-RC3` — Market and reward persistence
+
+Stop the server, back up plugins/CdrMoonFishing, replace the old plugin JAR
+and restart. Keep existing data and UI assets. Run /fishdoctor after startup.
+
+- Sell All reserves new catch IDs in a single atomic file replacement. A confirmed
+  rejection rolls back the whole reservation. Legacy fish without IDs still use
+  the existing compatibility rules. A sale with an uncertain Vault response
+  returns items but retains their IDs for manual verification. Check the console
+  for the player UUID, amount and IDs. Only release those IDs from sold-catches.yml
+  with the server stopped and after verifying the payment failed.
+- Player statistics are snapshotted every 100 ticks and on disconnect. One worker
+  writes snapshots in order. A clean shutdown drains writes. Abrupt shutdown can
+  lose recent unflushed stats, especially during disk stalls. Rankings use cached
+  stats while writes are pending.
+- Tournament closure and prizes share one checkpoint. Contract completion and
+  money owed are also saved together before delivery. Confirmed rejections stay
+  pending. Retry runs for tournaments every minute and for contracts on profile
+  access. Pending money from earlier versions is supported.
+- Vault, inventory and local files do not share an atomic transaction. If a payment
+  is interrupted, check review-payments in tournament.yml or contracts/players/<uuid>.yml.
+  /fishdoctor shows the tournament review count. Compare UUID, amount and time
+  (Unix milliseconds) against the economy history. Do not pay again if already
+  credited. If definitely unpaid, settle manually once. Back up the file and
+  remove only resolved review entries while stopped. Unresolved entries are never
+  automatically replayed. Check review-items for interrupted bait/rod XP grants.
+- Use storage that supports atomic replacement. Run gradle clean check to exercise
+  habitat and transaction regression checks. No live Vault provider is used by tests.
+
+### Fishing World Expansion
 
 The plugin ID, data folder, PDC namespace, existing commands and fish IDs remain
 `CdrMoonFishing` for safe in-place upgrades. Use `/vephilimfishing`, `/vfish` or
@@ -341,7 +370,7 @@ gradle clean build
 Output:
 
 ```text
-build/libs/CdrMoonFishing-1.4.0-RC2.jar
+build/libs/CdrMoonFishing-1.4.0-RC3.jar
 ```
 
 ## Commands

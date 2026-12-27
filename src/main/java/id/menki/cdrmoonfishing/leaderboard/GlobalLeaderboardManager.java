@@ -1,7 +1,8 @@
 package id.menki.cdrmoonfishing.leaderboard;
 
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.java.JavaPlugin;
+import id.menki.cdrmoonfishing.CdrMoonFishing;
+import id.menki.cdrmoonfishing.stats.PlayerStatsManager;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -13,18 +14,23 @@ import java.util.UUID;
 public final class GlobalLeaderboardManager {
     private final File playerDirectory;
 
-    public GlobalLeaderboardManager(JavaPlugin plugin) {
+    private final PlayerStatsManager stats;
+
+    public GlobalLeaderboardManager(CdrMoonFishing plugin) {
+        this.stats = plugin.getPlayerStatsManager();
         this.playerDirectory = new File(plugin.getDataFolder(), "players");
     }
 
     public List<Entry> ranking(LeaderboardMetric metric) {
-        if (!playerDirectory.exists() || !playerDirectory.isDirectory()) return List.of();
+        var profiles = stats.liveProfiles();
         File[] files = playerDirectory.listFiles((dir, name) -> name.endsWith(".yml"));
-        if (files == null || files.length == 0) return List.of();
+        if (files != null) for (File file : files) profiles.putIfAbsent(file, null);
 
         List<Entry> entries = new ArrayList<>();
-        for (File file : files) {
-            YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        for (var profile : profiles.entrySet()) {
+            File file = profile.getKey();
+            YamlConfiguration yaml = profile.getValue();
+            if (yaml == null) yaml = YamlConfiguration.loadConfiguration(file);
             String rawUuid = yaml.getString("player.uuid");
             UUID uuid;
             try {

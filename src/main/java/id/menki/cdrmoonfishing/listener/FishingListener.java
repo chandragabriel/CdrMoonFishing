@@ -105,5 +105,6 @@ public final class FishingListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         fishingManager.cancel(event.getPlayer(), false);
         baitManager.clearSelection(event.getPlayer());
+        JavaPlugin.getPlugin(CdrMoonFishing.class).getPlayerStatsManager().onQuit(event.getPlayer().getUniqueId());
     }
 }

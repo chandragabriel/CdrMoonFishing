@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "id.menki"
-version = "1.4.0-RC2.1"
+version = "1.4.0-RC3"
 
 repositories {
     mavenCentral()
@@ -12,6 +12,7 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
 }
 
 java {
@@ -49,3 +50,11 @@ tasks.test {
 tasks.check {
     dependsOn(verifyHabitatRules)
 }
+
+val verifyTransactions by tasks.registering(JavaExec::class) {
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("id.menki.cdrmoonfishing.market.TransactionChecks")
+}
+tasks.test { exclude("**/TransactionChecks.class") }
+tasks.check { dependsOn(verifyTransactions) }

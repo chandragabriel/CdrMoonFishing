@@ -1,7 +1,8 @@
 package id.menki.cdrmoonfishing.contracts;
 
 import id.menki.cdrmoonfishing.economy.VaultEconomyHook;
-import id.menki.cdrmoonfishing.economy.VaultEconomyHook.DepositResult;
+import id.menki.cdrmoonfishing.economy.RewardTransfer;
+import id.menki.cdrmoonfishing.storage.AtomicYaml;
 import id.menki.cdrmoonfishing.fishing.FishingSession;
 import id.menki.cdrmoonfishing.model.BaitDefinition;
 import id.menki.cdrmoonfishing.model.FishDefinition;
@@ -113,8 +114,9 @@ public final class ContractManager {
         if (definitions.isEmpty()) return;
         YamlConfiguration profile = profile(player.getUniqueId());
         ensureDate(profile, player.getUniqueId());
-        retryPendingMoney(player, profile);
-
+        String review = "review-items." + profile.getString("date") + ".";
+        boolean items = false;
+        List<ContractDefinition> completed = new ArrayList<>();
         boolean changed = false;
         for (ContractDefinition definition : todayContracts()) {
             String id = definition.id();
@@ -127,15 +129,31 @@ public final class ContractManager {
 
             if (after + 0.0001 >= definition.target()) {
                 profile.set("completed." + id, true);
-                save(player.getUniqueId(), profile);
-                grantRewards(player, definition, profile);
-                player.sendMessage(Component.text("✓ Kontrak Harian Selesai: ", NamedTextColor.GREEN)
-                        .append(Component.text(definition.displayName(), NamedTextColor.AQUA)));
-                player.sendMessage(Component.text("Hadiah: " + rewardSummary(definition), NamedTextColor.GRAY));
-                player.sendTitle("§a§lKONTRAK SELESAI", "§f" + definition.displayName(), 5, 35, 10);
+                completed.add(definition);
+                if (definition.rewardMoney() > 0) {
+                    profile.set("pending-money", profile.getDouble("pending-money") + definition.rewardMoney());
+                }
+                if (definition.rewardBaitAmount() > 0 || definition.rewardRodXp() > 0) {
+                    items = true;
+                    profile.set(review + id, rewardSummary(definition));
+                }
             }
         }
-        if (changed) save(player.getUniqueId(), profile);
+        UUID uuid = player.getUniqueId();
+        if (changed && !save(uuid, profile)) {
+            player.sendMessage(Component.text("Progres kontrak gagal disimpan. Hubungi admin.", NamedTextColor.RED));
+            return;
+        }
+        for (ContractDefinition definition : completed) {
+            grantItems(player, definition);
+            if (profile.contains(review + definition.id())) profile.set(review + definition.id(), null);
+            player.sendMessage(Component.text("✓ Kontrak Harian Selesai: ", NamedTextColor.GREEN)
+                    .append(Component.text(definition.displayName(), NamedTextColor.AQUA)));
+            player.sendMessage(Component.text("Hadiah: " + rewardSummary(definition), NamedTextColor.GRAY));
+            player.sendTitle("§a§lKONTRAK SELESAI", "§f" + definition.displayName(), 5, 35, 10);
+        }
+        if (items && !save(uuid, profile)) return;
+        retryPendingMoney(player, profile);
     }
 
     public List<ContractProgress> progress(Player player) {
@@ -191,16 +209,7 @@ public final class ContractManager {
     public ZoneId zoneId() { return zoneId; }
     public int definitionCount() { return definitions.size(); }
 
-    private void grantRewards(Player player, ContractDefinition definition, YamlConfiguration profile) {
-        if (definition.rewardMoney() > 0.0) {
-            DepositResult result = economy.deposit(player, definition.rewardMoney());
-            if (!result.success()) {
-                double pending = profile.getDouble("pending-money", 0.0) + definition.rewardMoney();
-                profile.set("pending-money", pending);
-                plugin.getLogger().warning("Queued daily contract money for " + player.getName() + ": " + economy.format(definition.rewardMoney()) + " (" + result.error() + ")");
-            }
-        }
-
+    private void grantItems(Player player, ContractDefinition definition) {
         if (definition.rewardBaitId() != null && definition.rewardBaitAmount() > 0) {
             BaitDefinition bait = baitRegistry.get(definition.rewardBaitId());
             if (bait != null) {
@@ -220,12 +229,11 @@ public final class ContractManager {
 
     private void retryPendingMoney(Player player, YamlConfiguration profile) {
         double pending = profile.getDouble("pending-money", 0.0);
-        if (pending <= 0.0) return;
-        DepositResult result = economy.deposit(player, pending);
-        if (result.success()) {
-            profile.set("pending-money", 0.0);
-            save(player.getUniqueId(), profile);
-            player.sendMessage(Component.text("Hadiah kontrak memancing tertunda diterima: " + economy.format(pending), NamedTextColor.GREEN));
+        if (pending <= 0.0 || !economy.ensureReady()) return;
+        UUID uuid = player.getUniqueId();
+        if (RewardTransfer.pay(profile, "pending-money", uuid, () -> save(uuid, profile),
+                amount -> economy.deposit(player, amount), plugin.getLogger())) {
+            player.sendMessage(Component.text("Hadiah kontrak diterima: " + economy.format(pending), NamedTextColor.GREEN));
         }
     }
 
@@ -238,12 +246,12 @@ public final class ContractManager {
         save(uuid, profile);
     }
 
-    private YamlConfiguration profile(UUID uuid) { return YamlConfiguration.loadConfiguration(file(uuid)); }
+    private YamlConfiguration profile(UUID uuid) { return AtomicYaml.read(file(uuid)); }
     private File file(UUID uuid) { return new File(playerDirectory, uuid + ".yml"); }
 
-    private void save(UUID uuid, YamlConfiguration yaml) {
-        try { yaml.save(file(uuid)); }
-        catch (IOException ex) { plugin.getLogger().severe("Could not save daily contract profile for " + uuid + ": " + ex.getMessage()); }
+    private boolean save(UUID uuid, YamlConfiguration yaml) {
+        try { AtomicYaml.write(file(uuid), yaml.saveToString()); return true; }
+        catch (IOException | RuntimeException ex) { plugin.getLogger().severe("Could not save daily contract profile for " + uuid + ": " + ex.getMessage()); return false; }
     }
 
     private FishRarity parseRarity(String raw, String contractId) {

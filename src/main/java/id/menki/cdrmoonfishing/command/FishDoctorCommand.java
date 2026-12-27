@@ -42,7 +42,8 @@ public final class FishDoctorCommand implements CommandExecutor {
         sender.sendMessage(Component.text("- Prepared encounters: " + plugin.getFishingManager().preparedCount(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Cached stats profiles: " + plugin.getPlayerStatsManager().cachedProfiles(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Tournament: " + (plugin.getTournamentManager().isActive() ? "ACTIVE" : "INACTIVE")
-                + " | pending payouts " + plugin.getTournamentManager().pendingRewardCount(), NamedTextColor.GRAY));
+                + " | pending payouts " + plugin.getTournamentManager().pendingRewardCount()
+                + " | review " + plugin.getTournamentManager().reviewCount(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Redeemed catch IDs: " + plugin.getFishMarketManager().redeemedCatchCount(), NamedTextColor.GRAY));
 
         sender.sendMessage(Component.text("Integrations", NamedTextColor.AQUA));
