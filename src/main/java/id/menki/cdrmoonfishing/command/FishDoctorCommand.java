@@ -29,8 +29,12 @@ public final class FishDoctorCommand implements CommandExecutor {
         sender.sendMessage(Component.text("Java: " + System.getProperty("java.version"), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("Config version: " + plugin.getConfig().getInt("config-version", 0), NamedTextColor.GRAY));
 
+        sender.sendMessage(Component.text(sender instanceof org.bukkit.entity.Player player
+                ? plugin.gui().describe(player) : "GUI mode: " + plugin.gui().mode(), NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("World: " + plugin.worlds().mode() + " • Misi: " + plugin.progress().goals().size() + " • XP nelayan lokal: " + plugin.getConfig().getBoolean("fisher.enabled"), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("Registries", NamedTextColor.AQUA));
         sender.sendMessage(Component.text("- Fish: " + plugin.getFishRegistry().definitions().size(), NamedTextColor.GRAY));
+        sender.sendMessage(Component.text("- Fishing habitats: " + plugin.getZoneRegistry().zones().size(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Baits: " + plugin.getBaitRegistry().definitions().size(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Rod tiers: " + plugin.getRodRegistry().tiers().size(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Contracts: " + plugin.getContractManager().definitionCount(), NamedTextColor.GRAY));
@@ -41,7 +45,8 @@ public final class FishDoctorCommand implements CommandExecutor {
         sender.sendMessage(Component.text("- Prepared encounters: " + plugin.getFishingManager().preparedCount(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Cached stats profiles: " + plugin.getPlayerStatsManager().cachedProfiles(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Tournament: " + (plugin.getTournamentManager().isActive() ? "ACTIVE" : "INACTIVE")
-                + " | pending payouts " + plugin.getTournamentManager().pendingRewardCount(), NamedTextColor.GRAY));
+                + " | pending payouts " + plugin.getTournamentManager().pendingRewardCount()
+                + " | review " + plugin.getTournamentManager().reviewCount(), NamedTextColor.GRAY));
         sender.sendMessage(Component.text("- Redeemed catch IDs: " + plugin.getFishMarketManager().redeemedCatchCount(), NamedTextColor.GRAY));
 
         sender.sendMessage(Component.text("Integrations", NamedTextColor.AQUA));

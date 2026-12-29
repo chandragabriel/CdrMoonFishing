@@ -10,6 +10,13 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import id.menki.cdrmoonfishing.storage.AtomicYaml;
+import org.bukkit.scheduler.BukkitTask;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -24,8 +31,16 @@ public final class PlayerStatsManager {
     private final Map<UUID, File> files = new HashMap<>();
     private final List<CatchObserver> catchObservers = new CopyOnWriteArrayList<>();
 
+    private final Set<UUID> leaving = new HashSet<>();
+    private final Set<UUID> dirty = new HashSet<>();
+    private final Map<UUID, CompletableFuture<Boolean>> writes = new HashMap<>();
+    private final ExecutorService writer = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().daemon().name("CdrMoonFishing-stats").factory());
+    private final BukkitTask task;
+
     public PlayerStatsManager(JavaPlugin plugin) {
         this.plugin = plugin;
+        task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::flush, 100L, 100L);
         this.playerDirectory = new File(plugin.getDataFolder(), "players");
         if (!playerDirectory.exists() && !playerDirectory.mkdirs()) {
             plugin.getLogger().warning("Could not create player statistics directory.");
@@ -77,7 +92,7 @@ public final class PlayerStatsManager {
             yaml.set("stats.biggest.caught-at", now);
         }
 
-        save(uuid, yaml);
+        dirty.add(uuid);
 
         for (CatchObserver observer : catchObservers) {
             try {
@@ -134,6 +149,9 @@ public final class PlayerStatsManager {
 
     public void reset(Player player) {
         UUID uuid = player.getUniqueId();
+        CompletableFuture<Boolean> pending = writes.remove(uuid);
+        if (pending != null) pending.join();
+        dirty.remove(uuid);
         cache.remove(uuid);
         File file = file(uuid);
         files.remove(uuid);
@@ -148,28 +166,90 @@ public final class PlayerStatsManager {
         return cache.size();
     }
 
+    // Bukkit objects stay on the server thread. Only immutable strings cross to the writer.
+    public void onQuit(UUID uuid) {
+        if (!cache.containsKey(uuid)) return;
+        leaving.add(uuid);
+        enqueue(uuid);
+    }
+
+    public void flush() {
+        writes.entrySet().removeIf(entry -> {
+            if (!entry.getValue().isDone()) return false;
+            if (!entry.getValue().join()) dirty.add(entry.getKey());
+            return true;
+        });
+        for (UUID uuid : List.copyOf(dirty)) enqueue(uuid);
+        leaving.removeIf(uuid -> {
+            if (dirty.contains(uuid) || writes.containsKey(uuid)) return false;
+            cache.remove(uuid);
+            files.remove(uuid);
+            return true;
+        });
+    }
+
+    private void enqueue(UUID uuid) {
+        if (writes.containsKey(uuid) || !dirty.contains(uuid)) return;
+        File destination = file(uuid);
+        String snapshot = cache.get(uuid).saveToString();
+        writes.put(uuid, CompletableFuture.supplyAsync(() -> persist(destination, snapshot), writer));
+        dirty.remove(uuid);
+    }
+
+    public Map<File, YamlConfiguration> liveProfiles() {
+        Map<File, YamlConfiguration> profiles = new HashMap<>();
+        cache.forEach((uuid, yaml) -> profiles.put(file(uuid), yaml));
+        return profiles;
+    }
+
     public void shutdown() {
-        for (Map.Entry<UUID, YamlConfiguration> entry : cache.entrySet()) {
-            save(entry.getKey(), entry.getValue());
-        }
+        task.cancel();
+        writer.shutdown();
+        writes.forEach((uuid, future) -> { if (!future.join()) dirty.add(uuid); });
+        for (UUID uuid : dirty) persist(file(uuid), cache.get(uuid).saveToString());
+        writes.clear();
+        dirty.clear();
         catchObservers.clear();
         cache.clear();
         files.clear();
     }
 
+    public YamlConfiguration fishingProgress(UUID uuid) {
+        return profile(uuid);
+    }
+
+    public void progressChanged(UUID uuid) {
+        if (cache.containsKey(uuid)) dirty.add(uuid);
+    }
+
+    // Only for completed objectives that may trigger an external reward.
+    public boolean checkpoint(UUID uuid) {
+        var old = writes.remove(uuid);
+        if (old != null) old.join();
+        if (!persist(file(uuid), profile(uuid).saveToString())) {
+            dirty.add(uuid);
+            return false;
+        }
+        dirty.remove(uuid);
+        return true;
+    }
+
     private YamlConfiguration profile(UUID uuid) {
-        return cache.computeIfAbsent(uuid, ignored -> YamlConfiguration.loadConfiguration(file(uuid)));
+        leaving.remove(uuid);
+        return cache.computeIfAbsent(uuid, ignored -> AtomicYaml.read(file(uuid)));
     }
 
     private File file(UUID uuid) {
         return files.computeIfAbsent(uuid, ignored -> new File(playerDirectory, uuid + ".yml"));
     }
 
-    private void save(UUID uuid, YamlConfiguration yaml) {
+    private boolean persist(File destination, String snapshot) {
         try {
-            yaml.save(file(uuid));
-        } catch (IOException ex) {
-            plugin.getLogger().severe("Could not save fishing statistics for " + uuid + ": " + ex.getMessage());
+            AtomicYaml.write(destination, snapshot);
+            return true;
+        } catch (IOException | RuntimeException ex) {
+            plugin.getLogger().severe("Could not save " + destination + ": " + ex);
+            return false;
         }
     }
 

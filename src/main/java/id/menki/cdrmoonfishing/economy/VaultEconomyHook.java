@@ -76,7 +76,7 @@ public final class VaultEconomyHook {
         }
 
         TransactionResponse response = invokeTransaction(depositMethod, player, amount, "deposit");
-        return new DepositResult(response.success(), response.error());
+        return new DepositResult(response.success(), response.error(), response.uncertain());
     }
 
     public WithdrawResult withdraw(OfflinePlayer player, double amount) {
@@ -120,9 +120,9 @@ public final class VaultEconomyHook {
                 // Vault EconomyResponse exposes this field, but keep a safe fallback.
             }
             return new TransactionResponse(false, error);
-        } catch (ReflectiveOperationException ex) {
+        } catch (ReflectiveOperationException | RuntimeException ex) {
             plugin.getLogger().warning("Vault " + operation + " failed: " + ex.getMessage());
-            return new TransactionResponse(false, "Economy transaction failed.");
+            return new TransactionResponse(false, "Economy transaction failed.", true);
         }
     }
 
@@ -138,7 +138,11 @@ public final class VaultEconomyHook {
         return String.format(Locale.US, "%.2f", amount);
     }
 
-    private record TransactionResponse(boolean success, String error) {}
-    public record DepositResult(boolean success, String error) {}
+    private record TransactionResponse(boolean success, String error, boolean uncertain) {
+        public TransactionResponse(boolean success, String error) { this(success, error, false); }
+    }
+    public record DepositResult(boolean success, String error, boolean uncertain) {
+        public DepositResult(boolean success, String error) { this(success, error, false); }
+    }
     public record WithdrawResult(boolean success, String error) {}
 }

@@ -2,7 +2,8 @@ package id.menki.cdrmoonfishing.tournament;
 
 import id.menki.cdrmoonfishing.CdrMoonFishing;
 import id.menki.cdrmoonfishing.economy.VaultEconomyHook;
-import id.menki.cdrmoonfishing.economy.VaultEconomyHook.DepositResult;
+import id.menki.cdrmoonfishing.economy.RewardTransfer;
+import id.menki.cdrmoonfishing.storage.AtomicYaml;
 import id.menki.cdrmoonfishing.model.FishDefinition;
 import id.menki.cdrmoonfishing.model.FishRarity;
 import net.kyori.adventure.text.Component;
@@ -30,7 +31,7 @@ public final class TournamentManager {
     private final File stateFile;
     private final File historyFile;
     private final Map<UUID, Entry> entries = new LinkedHashMap<>();
-    private final Map<UUID, PendingReward> pendingRewards = new LinkedHashMap<>();
+    private final YamlConfiguration state;
 
     private boolean active;
     private TournamentMode mode = TournamentMode.POINTS;
@@ -44,6 +45,12 @@ public final class TournamentManager {
         this.economy = economy;
         this.stateFile = new File(plugin.getDataFolder(), "tournament.yml");
         this.historyFile = new File(plugin.getDataFolder(), "tournament-history.yml");
+        state = AtomicYaml.read(stateFile);
+        if (stateFile.exists() && !state.isBoolean("active")) throw new IllegalStateException("Invalid tournament.yml");
+        if (state.getConfigurationSection("review-payments") != null &&
+                !state.getConfigurationSection("review-payments").getKeys(false).isEmpty()) {
+            plugin.getLogger().warning("Verify review-payments in tournament.yml against Vault history.");
+        }
         loadState();
         this.ticker = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
     }
@@ -56,7 +63,7 @@ public final class TournamentManager {
         this.startedAt = now;
         this.endsAt = now + Math.max(1, minutes) * 60_000L;
         this.entries.clear();
-        saveState();
+        if (!saveState()) { active = false; return false; }
 
         broadcast(Component.text("✦ FISHING TOURNAMENT STARTED ✦", NamedTextColor.AQUA));
         broadcast(Component.text("Mode: " + mode.displayName() + " • Duration: " + Math.max(1, minutes) + " minutes", NamedTextColor.GRAY));
@@ -124,84 +131,74 @@ public final class TournamentManager {
 
     public synchronized boolean stopWithRewards() {
         if (!active) return false;
-        finish(true);
-        return true;
+        return finish(true);
     }
 
     public synchronized boolean cancel() {
         if (!active) return false;
         active = false;
+        if (!saveState()) { active = true; return false; }
         entries.clear();
         startedAt = 0L;
         endsAt = 0L;
-        saveState();
         broadcast(Component.text("Fishing tournament cancelled. No rewards were paid.", NamedTextColor.RED));
         return true;
     }
 
-    private void finish(boolean rewardWinners) {
-        if (!active) return;
-        List<RankedEntry> finalRanking = ranking();
+    private boolean finish(boolean rewardWinners) {
+        if (!active) return false;
+        List<RankedEntry> ranking = ranking();
         long finishedAt = System.currentTimeMillis();
+        List<RankedEntry> winners = ranking.subList(0, Math.min(3, ranking.size()));
+        Map<String, Object> previous = new LinkedHashMap<>();
+        for (RankedEntry winner : winners) {
+            double reward = rewardForPlace(winner.place());
+            if (!rewardWinners || !(reward > 0) || !Double.isFinite(reward)) continue;
+            String path = "pending-rewards." + winner.uuid();
+            previous.put(path + ".amount", state.get(path + ".amount"));
+            previous.put(path + ".name", state.get(path + ".name"));
+            state.set(path + ".name", winner.name());
+            state.set(path + ".amount", state.getDouble(path + ".amount") + reward);
+        }
+
+        // Closing the event and queuing all prizes is one atomic replacement.
         active = false;
-
-        broadcast(Component.text("✦ FISHING TOURNAMENT FINISHED ✦", NamedTextColor.GOLD));
-        if (finalRanking.isEmpty()) {
-            broadcast(Component.text("No valid catches were recorded.", NamedTextColor.GRAY));
-        } else {
-            int shown = Math.min(3, finalRanking.size());
-            for (int i = 0; i < shown; i++) {
-                RankedEntry ranked = finalRanking.get(i);
-                double reward = rewardForPlace(ranked.place());
-                broadcast(Component.text("#" + ranked.place() + " " + ranked.name() + " • " + formatScore(ranked.score()),
-                        ranked.place() == 1 ? NamedTextColor.YELLOW : NamedTextColor.AQUA));
-                if (rewardWinners && reward > 0.0) {
-                    payoutOrQueue(ranked.uuid(), ranked.name(), reward);
-                }
-            }
+        if (!saveState()) {
+            previous.forEach(state::set);
+            active = true;
+            return false;
         }
-
-        archive(finalRanking, finishedAt);
+        archive(ranking, finishedAt);
         entries.clear();
-        startedAt = 0L;
-        endsAt = 0L;
-        saveState();
-    }
-
-    private void payoutOrQueue(UUID uuid, String name, double reward) {
-        OfflinePlayer player = Bukkit.getOfflinePlayer(uuid);
-        DepositResult result = economy.deposit(player, reward);
-        if (result.success()) {
-            Player online = Bukkit.getPlayer(uuid);
-            if (online != null) {
-                online.sendMessage(Component.text("Tournament reward received: " + economy.format(reward), NamedTextColor.GREEN));
-            }
-            return;
+        startedAt = endsAt = 0L;
+        broadcast(Component.text("Turnamen memancing selesai!", NamedTextColor.GOLD));
+        if (winners.isEmpty()) broadcast(Component.text("Tidak ada tangkapan.", NamedTextColor.GRAY));
+        for (RankedEntry winner : winners) {
+            broadcast(Component.text("#" + winner.place() + " " + winner.name() + " • " + formatScore(winner.score()),
+                    winner.place() == 1 ? NamedTextColor.YELLOW : NamedTextColor.AQUA));
         }
-
-        PendingReward existing = pendingRewards.get(uuid);
-        double combined = reward + (existing == null ? 0.0 : existing.amount());
-        pendingRewards.put(uuid, new PendingReward(name, combined));
-        plugin.getLogger().warning("Queued tournament reward for " + name + ": " + economy.format(combined)
-                + " (" + result.error() + ")");
+        lastPendingRetry = finishedAt;
+        retryPendingRewards();
+        return true;
     }
 
     private void retryPendingRewards() {
-        if (pendingRewards.isEmpty() || !economy.ensureReady()) return;
-        boolean changed = false;
-        for (Map.Entry<UUID, PendingReward> pending : new ArrayList<>(pendingRewards.entrySet())) {
-            DepositResult result = economy.deposit(Bukkit.getOfflinePlayer(pending.getKey()), pending.getValue().amount());
-            if (!result.success()) continue;
-
-            Player online = Bukkit.getPlayer(pending.getKey());
-            if (online != null) {
-                online.sendMessage(Component.text("Pending tournament reward received: "
-                        + economy.format(pending.getValue().amount()), NamedTextColor.GREEN));
+        ConfigurationSection queue = state.getConfigurationSection("pending-rewards");
+        if (queue == null || !economy.ensureReady()) return;
+        for (String key : new ArrayList<>(queue.getKeys(false))) {
+            UUID uuid;
+            try { uuid = UUID.fromString(key); }
+            catch (IllegalArgumentException ex) { continue; }
+            String path = "pending-rewards." + key;
+            double amount = state.getDouble(path + ".amount");
+            OfflinePlayer player = Bukkit.getOfflinePlayer(uuid);
+            if (RewardTransfer.pay(state, path + ".amount", uuid, this::saveState,
+                    value -> economy.deposit(player, value), plugin.getLogger())) {
+                Player online = Bukkit.getPlayer(uuid);
+                if (online != null) online.sendMessage(Component.text("Hadiah turnamen diterima: "
+                        + economy.format(amount), NamedTextColor.GREEN));
             }
-            pendingRewards.remove(pending.getKey());
-            changed = true;
         }
-        if (changed) saveState();
     }
 
     private double pointsFor(FishDefinition fish, double weight) {
@@ -264,7 +261,7 @@ public final class TournamentManager {
             yaml.set(path + ".reward", rewardForPlace(ranked.place()));
         }
         try {
-            yaml.save(historyFile);
+            AtomicYaml.write(historyFile, yaml.saveToString());
         } catch (IOException ex) {
             plugin.getLogger().warning("Could not save tournament history: " + ex.getMessage());
         }
@@ -272,14 +269,14 @@ public final class TournamentManager {
 
     private void loadState() {
         if (!stateFile.exists()) return;
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(stateFile);
+        YamlConfiguration yaml = state;
         this.active = yaml.getBoolean("active", false);
         this.mode = TournamentMode.parse(yaml.getString("mode", "POINTS"));
         this.startedAt = yaml.getLong("started-at", 0L);
         this.endsAt = yaml.getLong("ends-at", 0L);
 
         ConfigurationSection entrySection = yaml.getConfigurationSection("entries");
-        if (entrySection != null) {
+        if (active && entrySection != null) {
             for (String rawUuid : entrySection.getKeys(false)) {
                 try {
                     UUID uuid = UUID.fromString(rawUuid);
@@ -296,30 +293,22 @@ public final class TournamentManager {
             }
         }
 
-        ConfigurationSection pendingSection = yaml.getConfigurationSection("pending-rewards");
-        if (pendingSection != null) {
-            for (String rawUuid : pendingSection.getKeys(false)) {
-                try {
-                    UUID uuid = UUID.fromString(rawUuid);
-                    String path = "pending-rewards." + rawUuid;
-                    pendingRewards.put(uuid, new PendingReward(
-                            yaml.getString(path + ".name", rawUuid.substring(0, 8)),
-                            yaml.getDouble(path + ".amount", 0.0)
-                    ));
-                } catch (IllegalArgumentException ignored) {
-                    plugin.getLogger().warning("Ignoring invalid pending reward UUID: " + rawUuid);
-                }
-            }
-        }
     }
 
-    private void saveState() {
-        YamlConfiguration yaml = new YamlConfiguration();
+    private boolean saveState() {
+        YamlConfiguration yaml = state;
+        yaml.set("entries", null);
+        ConfigurationSection queue = state.getConfigurationSection("pending-rewards");
+        if (queue != null) {
+            for (String key : queue.getKeys(false)) {
+                if (!queue.contains(key + ".amount")) queue.set(key, null);
+            }
+        }
         yaml.set("active", active);
         yaml.set("mode", mode.name());
-        yaml.set("started-at", startedAt);
-        yaml.set("ends-at", endsAt);
-        for (Entry entry : entries.values()) {
+        yaml.set("started-at", active ? startedAt : 0L);
+        yaml.set("ends-at", active ? endsAt : 0L);
+        for (Entry entry : active ? entries.values() : List.<Entry>of()) {
             String path = "entries." + entry.uuid;
             yaml.set(path + ".name", entry.name);
             yaml.set(path + ".catches", entry.catches);
@@ -327,15 +316,12 @@ public final class TournamentManager {
             yaml.set(path + ".biggest-weight", entry.biggestWeight);
             yaml.set(path + ".points", entry.points);
         }
-        for (Map.Entry<UUID, PendingReward> pending : pendingRewards.entrySet()) {
-            String path = "pending-rewards." + pending.getKey();
-            yaml.set(path + ".name", pending.getValue().name());
-            yaml.set(path + ".amount", pending.getValue().amount());
-        }
         try {
-            yaml.save(stateFile);
-        } catch (IOException ex) {
-            plugin.getLogger().severe("Could not save tournament state: " + ex.getMessage());
+            AtomicYaml.write(stateFile, yaml.saveToString());
+            return true;
+        } catch (IOException | RuntimeException ex) {
+            plugin.getLogger().severe("Could not save tournament state: " + ex);
+            return false;
         }
     }
 
@@ -352,7 +338,12 @@ public final class TournamentManager {
     public synchronized long endsAt() { return endsAt; }
     public synchronized long remainingMillis() { return active ? Math.max(0L, endsAt - System.currentTimeMillis()) : 0L; }
     public synchronized int participantCount() { return entries.size(); }
-    public synchronized int pendingRewardCount() { return pendingRewards.size(); }
+    public synchronized int reviewCount() {
+        ConfigurationSection review = state.getConfigurationSection("review-payments");
+        return review == null ? 0 : review.getKeys(false).size();
+    }
+
+    public synchronized int pendingRewardCount() { return state.isConfigurationSection("pending-rewards") ? state.getConfigurationSection("pending-rewards").getKeys(false).size() : 0; }
 
     public void shutdown() {
         if (ticker != null) ticker.cancel();
@@ -375,7 +366,7 @@ public final class TournamentManager {
         }
     }
 
-    private record PendingReward(String name, double amount) {}
+
 
     public record RankedEntry(
             int place,

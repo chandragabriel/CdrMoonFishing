@@ -7,6 +7,7 @@ import id.menki.cdrmoonfishing.model.EncounterPhase;
 import id.menki.cdrmoonfishing.model.FishBehavior;
 import id.menki.cdrmoonfishing.model.FishDefinition;
 import id.menki.cdrmoonfishing.model.FishRarity;
+import id.menki.cdrmoonfishing.zone.FishingZone;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -26,6 +27,7 @@ import java.util.function.ToDoubleFunction;
 public final class FishRegistry {
     private final JavaPlugin plugin;
     private final Map<String, FishDefinition> definitions = new LinkedHashMap<>();
+    private final Map<String, List<String>> requiredZones = new LinkedHashMap<>();
 
     public FishRegistry(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -37,6 +39,7 @@ public final class FishRegistry {
         ConfigurationSection root = yaml.getConfigurationSection("fish");
 
         definitions.clear();
+        requiredZones.clear();
         if (root == null) {
             plugin.getLogger().warning("fish.yml does not contain a 'fish' section.");
             return;
@@ -94,7 +97,19 @@ public final class FishRegistry {
                     phases
             );
 
-            definitions.put(id.toLowerCase(Locale.ROOT), sanitize(definition));
+            String key = id.toLowerCase(Locale.ROOT);
+            definitions.put(key, sanitize(definition));
+            if (section.contains("zones") && !section.isList("zones")) {
+                plugin.getLogger().warning("Invalid zones list for fish '" + id + "'; blocked from capture to avoid leaking exclusives.");
+                requiredZones.put(key, List.of("__invalid_zone__"));
+            } else {
+                var normalized = normalize(section.getStringList("zones"), false);
+                var declared = section.getList("zones");
+                if (declared != null && !declared.isEmpty() && normalized.isEmpty()) {
+                    plugin.getLogger().warning("Empty zone names for fish '" + id + "'; capture blocked.");
+                    requiredZones.put(key, List.of("__invalid_zone__"));
+                } else requiredZones.put(key, normalized);
+            }
         }
 
         long phased = definitions.values().stream().filter(definition -> !definition.phases().isEmpty()).count();
@@ -214,25 +229,42 @@ public final class FishRegistry {
             BaitDefinition bait,
             ToDoubleFunction<FishDefinition> externalMultiplier
     ) {
+        return select(biomeName, depth, weatherName, timeName, bait, FishingZone.FALLBACK_ID, externalMultiplier);
+    }
+
+    public FishDefinition select(String biomeName, int depth, String weatherName, String timeName,
+                                 BaitDefinition bait, String zoneId, ToDoubleFunction<FishDefinition> externalMultiplier) {
         String baitId = bait == null ? null : bait.id();
-        List<FishDefinition> eligible = definitions.values().stream()
-                .filter(definition -> definition.matches(
-                        biomeName.toLowerCase(Locale.ROOT), depth,
-                        weatherName.toUpperCase(Locale.ROOT), timeName.toUpperCase(Locale.ROOT), baitId))
-                .toList();
-
-        if (eligible.isEmpty()) return null;
-
-        double total = eligible.stream().mapToDouble(definition -> adjustedWeight(definition, bait, externalMultiplier)).sum();
-        if (total <= 0.0) return null;
-
+        List<FishDefinition> eligible = new ArrayList<>();
+        List<Double> weights = new ArrayList<>();
+        double total = 0.0;
+        for (FishDefinition definition : definitions.values()) {
+            if (!FishingZone.allows(requiredZones(definition.id()), zoneId)) continue;
+            if (!definition.matches(biomeName, depth, weatherName, timeName, baitId)) continue;
+            double weight = adjustedWeight(definition, bait, externalMultiplier);
+            if (!Double.isFinite(weight) || weight <= 0) continue;
+            eligible.add(definition);
+            weights.add(weight);
+            total += weight;
+        }
+        if (eligible.isEmpty() || !Double.isFinite(total) || total <= 0) return null;
         double roll = ThreadLocalRandom.current().nextDouble(total);
-        double cursor = 0.0;
-        for (FishDefinition definition : eligible) {
-            cursor += adjustedWeight(definition, bait, externalMultiplier);
-            if (roll <= cursor) return definition;
+        double cursor = 0;
+        for (int i = 0; i < eligible.size(); i++) {
+            cursor += weights.get(i);
+            if (roll < cursor) return eligible.get(i);
         }
         return eligible.getLast();
+    }
+
+    public List<String> requiredZones(String id) {
+        if (id == null) return List.of();
+        return requiredZones.getOrDefault(id.toLowerCase(Locale.ROOT), List.of());
+    }
+
+    public boolean exclusiveTo(String fishId, String zoneId) {
+        List<String> zones = requiredZones(fishId);
+        return !zones.isEmpty() && !zones.contains("*") && zones.contains(zoneId.toLowerCase(Locale.ROOT));
     }
 
     private double adjustedWeight(FishDefinition definition, BaitDefinition bait, ToDoubleFunction<FishDefinition> externalMultiplier) {

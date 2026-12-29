@@ -21,6 +21,8 @@ public final class IntegrationManager {
         result.put("MMOItems", manager.isPluginEnabled("MMOItems"));
         result.put("Floodgate", manager.isPluginEnabled("floodgate"));
         result.put("Geyser", manager.isPluginEnabled("Geyser-Spigot"));
+        result.put("BetonQuest", manager.isPluginEnabled("BetonQuest"));
+        result.put("VephilimProfessions", manager.isPluginEnabled("VephilimProfessions"));
         return result;
     }
 

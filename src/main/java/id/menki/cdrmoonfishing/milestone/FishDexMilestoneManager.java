@@ -159,6 +159,14 @@ public final class FishDexMilestoneManager {
         return Math.max(0.0, profile(player.getUniqueId()).getDouble("collection-luck", 0.0));
     }
 
+    public boolean isClaimed(Player player, String id) {
+        return profile(player.getUniqueId()).getBoolean("claimed." + id, false);
+    }
+
+    public String requirement(Player player, FishDexMilestone milestone) {
+        return requirementSummary(player, milestone);
+    }
+
     public int definitionCount() { return milestones.size(); }
     public List<FishDexMilestone> definitions() { return Collections.unmodifiableList(new ArrayList<>(milestones.values())); }
 

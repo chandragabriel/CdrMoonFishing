@@ -11,19 +11,32 @@ softdepend:
   - Citizens
   - floodgate
   - Geyser-Spigot
+  - VephilimProfessions
+  - BetonQuest
 commands:
+  fishadmin:
+    description: Kelola memancing
+    permission: cdrmoonfishing.admin
+    usage: /fishadmin
+  fishquests:
+    description: Lihat XP nelayan dan misi memancing
+    usage: /fishquests
   cdrfish:
     description: Open the CdrMoonFishing main hub
     usage: /cdrfish
-    aliases: [fish]
+    aliases: [fish, vephilimfishing, vfish]
   fishing:
     description: Main CdrMoonFishing command
-    usage: /fishing [bait|stats|givebait|reload|debug|status|cancel]
+    usage: /fishing [gui|bait|stats|givebait|reload|debug|status|cancel]
     aliases: [moonfishing, cmf]
   fishdex:
     description: Open the FishDex GUI
     usage: /fishdex [page]
     aliases: [fdex]
+  fishzones:
+    description: Open the fishing habitat guide
+    usage: /fishzones
+    aliases: [fzones]
   fishmarket:
     description: Travel to and manage the CdrMoonFishing Fish Market
     usage: /fishmarket [warp|price|featured|setspawn|delspawn|bind|unbind|bindings|open]

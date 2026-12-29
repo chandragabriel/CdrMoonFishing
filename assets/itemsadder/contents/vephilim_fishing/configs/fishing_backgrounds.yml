@@ -1,0 +1,38 @@
+info:
+  namespace: vephilim_fishing
+font_images:
+  gui_hub:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/gui/gui_hub.png
+    scale_ratio: 108
+    y_position: 13
+  gui_rows3:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/gui/gui_rows3.png
+    scale_ratio: 72
+    y_position: 13
+  gui_rows4:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/gui/gui_rows4.png
+    scale_ratio: 90
+    y_position: 13
+  gui_rows5:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/gui/gui_rows5.png
+    scale_ratio: 108
+    y_position: 13
+  gui_rows6:
+    permission: 0
+    show_in_gui: false
+    suggest_in_command: false
+    path: font/gui/gui_rows6.png
+    scale_ratio: 126
+    y_position: 13

@@ -22,7 +22,14 @@ public final class FishMarketListener implements Listener {
 
         int rawSlot = event.getRawSlot();
         if (rawSlot >= 0 && rawSlot < event.getView().getTopInventory().getSize()) {
-            market.handleClick(player, rawSlot);
+            if (!event.isLeftClick() && !event.isRightClick()) return;
+        var top = event.getView().getTopInventory();
+        var plugin = org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass());
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (player.isOnline() && player.getOpenInventory().getTopInventory().equals(top)) {
+                market.handleClick(player, rawSlot);
+            }
+        });
         }
     }
 

@@ -570,3 +570,248 @@ fish:
     weather: ["THUNDER"]
     time: ["NIGHT"]
     required-baits: ["ancient_bait"]
+
+  # RC2 — exclusive fantasy species (legacy catalog unchanged)
+  silverleaf_minnow:
+    display-name: "Silverleaf Minnow"
+    material: COD
+    rarity: COMMON
+    behavior: CALM
+    chance: 22
+    min-weight: 0.2
+    max-weight: 1.8
+    min-depth: 1
+    max-depth: 18
+    pull-min: 0.4
+    pull-max: 1.2
+    base-price-per-kg: 18
+    zones: ["river"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["ANY"]
+    required-baits: []
+  amberfin_trout:
+    display-name: "Amberfin Trout"
+    material: SALMON
+    rarity: UNCOMMON
+    behavior: ERRATIC
+    chance: 10
+    min-weight: 1.4
+    max-weight: 5.2
+    min-depth: 2
+    max-depth: 28
+    pull-min: 0.7
+    pull-max: 1.9
+    base-price-per-kg: 28
+    zones: ["river"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["DAY"]
+    required-baits: []
+  sunreach_sardine:
+    display-name: "Sunreach Sardine"
+    material: COD
+    rarity: COMMON
+    behavior: ERRATIC
+    chance: 20
+    min-weight: 0.25
+    max-weight: 1.9
+    min-depth: 1
+    max-depth: 18
+    pull-min: 0.3
+    pull-max: 1.1
+    base-price-per-kg: 19
+    zones: ["coast"]
+    biomes: ["*"]
+    weather: ["CLEAR", "RAIN"]
+    time: ["DAY"]
+    required-baits: []
+  pearlveil_ray:
+    display-name: "Pearlveil Ray"
+    material: TROPICAL_FISH
+    rarity: RARE
+    behavior: DIVING
+    chance: 5
+    min-weight: 2
+    max-weight: 9
+    min-depth: 4
+    max-depth: 40
+    pull-min: 1.0
+    pull-max: 2.2
+    base-price-per-kg: 60
+    zones: ["coast"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["ANY"]
+    required-baits: ["shrimp"]
+  mossback_pike:
+    display-name: "Mossback Pike"
+    material: COD
+    rarity: UNCOMMON
+    behavior: AGGRESSIVE
+    chance: 11
+    min-weight: 1.8
+    max-weight: 6
+    min-depth: 1
+    max-depth: 20
+    pull-min: 0.7
+    pull-max: 1.8
+    base-price-per-kg: 32
+    zones: ["swamp"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["ANY"]
+    required-baits: []
+  mireglow_eel:
+    display-name: "Mireglow Eel"
+    material: SALMON
+    rarity: RARE
+    behavior: ERRATIC
+    chance: 5
+    min-weight: 2
+    max-weight: 8
+    min-depth: 2
+    max-depth: 28
+    pull-min: 1.0
+    pull-max: 2.1
+    base-price-per-kg: 58
+    zones: ["swamp"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["NIGHT"]
+    required-baits: ["glow_worm"]
+  frostveil_char:
+    display-name: "Frostveil Char"
+    material: SALMON
+    rarity: UNCOMMON
+    behavior: CALM
+    chance: 12
+    min-weight: 1.2
+    max-weight: 5
+    min-depth: 1
+    max-depth: 36
+    pull-min: 0.65
+    pull-max: 1.6
+    base-price-per-kg: 30
+    zones: ["frozen"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["ANY"]
+    required-baits: []
+  iceglass_koi:
+    display-name: "Iceglass Koi"
+    material: TROPICAL_FISH
+    rarity: RARE
+    behavior: ERRATIC
+    chance: 5
+    min-weight: 2.2
+    max-weight: 7
+    min-depth: 2
+    max-depth: 40
+    pull-min: 1.0
+    pull-max: 2.2
+    base-price-per-kg: 65
+    zones: ["frozen"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["NIGHT"]
+    required-baits: ["moon_worm"]
+  crystal_cave_loach:
+    display-name: "Crystal Cave Loach"
+    material: COD
+    rarity: UNCOMMON
+    behavior: CALM
+    chance: 12
+    min-weight: 0.6
+    max-weight: 3
+    min-depth: 1
+    max-depth: 20
+    pull-min: 0.5
+    pull-max: 1.6
+    base-price-per-kg: 34
+    zones: ["cavern"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["ANY"]
+    required-baits: []
+  echo_bloom_fish:
+    display-name: "Echo Bloom Fish"
+    material: TROPICAL_FISH
+    rarity: EPIC
+    behavior: DIVING
+    chance: 2.5
+    min-weight: 3
+    max-weight: 9
+    min-depth: 3
+    max-depth: 42
+    pull-min: 1.3
+    pull-max: 2.6
+    base-price-per-kg: 88
+    zones: ["cavern"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["ANY"]
+    required-baits: ["glow_worm"]
+  abyssal_moonray:
+    display-name: "Abyssal Moonray"
+    material: TROPICAL_FISH
+    rarity: EPIC
+    behavior: DIVING
+    chance: 2.5
+    min-weight: 4
+    max-weight: 12
+    min-depth: 18
+    max-depth: 64
+    pull-min: 1.4
+    pull-max: 2.9
+    base-price-per-kg: 95
+    zones: ["deep_sea"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["NIGHT"]
+    required-baits: ["moon_worm"]
+  starfall_serpent:
+    display-name: "Starfall Serpent"
+    material: PUFFERFISH
+    rarity: LEGENDARY
+    behavior: AGGRESSIVE
+    chance: 0.2
+    min-weight: 9
+    max-weight: 18
+    min-depth: 24
+    max-depth: 64
+    pull-min: 1.8
+    pull-max: 3.5
+    base-price-per-kg: 125
+    zones: ["deep_sea"]
+    biomes: ["*"]
+    weather: ["ANY"]
+    time: ["NIGHT"]
+    required-baits: ["ancient_bait"]
+    phases:
+      drift:
+        display-name: "Arus Bintang"
+        start-progress: 0
+        behavior: ERRATIC
+        pull-multiplier: 1.05
+        safe-max-offset: -2
+        reel-power-multiplier: 1.0
+        progress-multiplier: 1.0
+      dive:
+        display-name: "Terjun ke Palung"
+        start-progress: 40
+        behavior: DIVING
+        pull-multiplier: 1.20
+        safe-min-offset: 5
+        safe-max-offset: -5
+        reel-power-multiplier: 0.95
+        progress-multiplier: 0.9
+      ascent:
+        display-name: "Tarikan Terakhir"
+        start-progress: 78
+        behavior: AGGRESSIVE
+        pull-multiplier: 1.35
+        safe-min-offset: 8
+        safe-max-offset: -8
+        reel-power-multiplier: 0.9
+        progress-multiplier: 0.85

@@ -1,0 +1,43 @@
+info:
+  namespace: vephilim_fishing
+items:
+  fishdex:
+    name: Fishdex
+    graphics:
+      texture: item/fishdex
+  rod:
+    name: Fishing Rod
+    graphics:
+      texture: item/rod
+  contracts:
+    name: Contracts
+    graphics:
+      texture: item/contracts
+  profile:
+    name: Fishing Profile
+    graphics:
+      texture: item/profile
+  market:
+    name: Fishing Market
+    graphics:
+      texture: item/market
+  tournament:
+    name: Tournament
+    graphics:
+      texture: item/tournament
+  leaderboard:
+    name: Leaderboard
+    graphics:
+      texture: item/leaderboard
+  bait:
+    name: Bait
+    graphics:
+      texture: item/bait
+  milestones:
+    name: Milestones
+    graphics:
+      texture: item/milestones
+  supply:
+    name: Fishing Supply
+    graphics:
+      texture: item/supply

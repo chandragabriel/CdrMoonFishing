@@ -26,6 +26,8 @@ public final class CatchItemUpgradeManager implements CatchObserver {
     private final NamespacedKey behaviorKey;
     private final NamespacedKey baitKey;
     private final NamespacedKey catchUidKey;
+    private final NamespacedKey zoneKey;
+    private final NamespacedKey worldKey;
     private final NamespacedKey providerKey;
 
     public CatchItemUpgradeManager(JavaPlugin plugin, FishItemProviderManager providers) {
@@ -39,25 +41,26 @@ public final class CatchItemUpgradeManager implements CatchObserver {
         this.behaviorKey = new NamespacedKey(plugin, "behavior");
         this.baitKey = new NamespacedKey(plugin, "bait_used");
         this.catchUidKey = new NamespacedKey(plugin, "catch_uid");
+        this.zoneKey = new NamespacedKey(plugin, "catch_zone");
+        this.worldKey = new NamespacedKey(plugin, "catch_world");
         this.providerKey = new NamespacedKey(plugin, "item_provider");
     }
 
     @Override
     public void onCatch(Player player, FishDefinition fish, double weight) {
-        FishItemDefinition definition = fish.itemDefinition();
-        if (definition == null || definition.provider() == FishItemProvider.VANILLA) return;
-
+        // Kept for API compatibility; new catches are transformed before delivery.
         int slot = findFreshCatch(player, fish.id(), weight);
         if (slot < 0) return;
-
         ItemStack original = player.getInventory().getItem(slot);
-        if (original == null || !original.hasItemMeta()) return;
+        if (original != null && original.hasItemMeta()) player.getInventory().setItem(slot, upgrade(original, fish));
+    }
 
+    public ItemStack upgrade(ItemStack original, FishDefinition fish) {
+        FishItemDefinition definition = fish.itemDefinition();
+        if (definition == null || definition.provider() == FishItemProvider.VANILLA) return original;
         FishItemProviderManager.ItemResult result = providers.createBaseItem(fish);
-        if (result.fallback()) return;
-
-        ItemStack upgraded = mergeCatchMetadata(original, result.item(), definition, result.providerUsed());
-        player.getInventory().setItem(slot, upgraded);
+        if (result.fallback()) return original;
+        return mergeCatchMetadata(original, result.item(), definition, result.providerUsed());
     }
 
     private int findFreshCatch(Player player, String fishId, double weight) {
@@ -122,6 +125,8 @@ public final class CatchItemUpgradeManager implements CatchObserver {
         copyString(from, to, behaviorKey);
         copyString(from, to, baitKey);
         copyString(from, to, catchUidKey);
+        copyString(from, to, zoneKey);
+        copyString(from, to, worldKey);
         to.set(providerKey, PersistentDataType.STRING, providerUsed);
 
         upgraded.setItemMeta(providerMeta);

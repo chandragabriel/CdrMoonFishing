@@ -1,6 +1,6 @@
-# CdrMoonFishing v1.3.0
+# Vephilim Fishing / CdrMoonFishing v1.4.0-RC5
 # Key yang belum ada akan digabung otomatis saat startup/reload.
-config-version: 4
+config-version: 7
 
 minigame:
   tick-period: 5
@@ -23,7 +23,37 @@ minigame:
   progress-loss-outside: 1.5
   timeout-seconds: 25
 
+gui:
+  # AUTO menunggu pack berhasil dimuat. VANILLA menonaktifkan tampilan custom.
+  mode: AUTO
+  custom-background: true
+  custom-icons: true
+  # Hanya CUSTOM + false mengizinkan status belum diketahui (pack lokal).
+  # Penolakan, kegagalan, Bedrock dan aset hilang selalu memakai fallback.
+  vanilla-fallback: true
+  # Untuk beberapa pack, isi UUID pack ItemsAdder yang dikirim server.
+  pack-id: ""
+  backgrounds:
+    hub: "vephilim_fishing:gui_hub"
+    rows3: "vephilim_fishing:gui_rows3"
+    rows4: "vephilim_fishing:gui_rows4"
+    rows5: "vephilim_fishing:gui_rows5"
+    rows6: "vephilim_fishing:gui_rows6"
+
 ui:
+  # Built-in menu icon IDs match the separate assets/itemsadder content pack.
+  # Set any ID to an empty string to use its vanilla icon.
+  icons:
+    fishdex: "vephilim_fishing:fishdex"
+    rod: "vephilim_fishing:rod"
+    contracts: "vephilim_fishing:contracts"
+    profile: "vephilim_fishing:profile"
+    market: "vephilim_fishing:market"
+    tournament: "vephilim_fishing:tournament"
+    leaderboard: "vephilim_fishing:leaderboard"
+    bait: "vephilim_fishing:bait"
+    milestones: "vephilim_fishing:milestones"
+    supply: "vephilim_fishing:supply"
   action-bar:
     enabled: true
     segments: 20
@@ -77,6 +107,8 @@ economy:
   enabled: true
   global-multiplier: 1.0
   minimum-price: 1.0
+  # 0 = disabled. Set a server-specific cap after balancing VephilimEconomy.
+  max-price-per-catch: 0.0
   rarity-multipliers:
     COMMON: 1.0
     UNCOMMON: 1.10
@@ -114,3 +146,25 @@ messages:
   encounter-start: "IKAN TERSANGKUT! Jaga tarikan senar."
   escaped: "Ikannya lepas."
   market-duplicate-blocked: "Identitas tangkapan ini sudah pernah dijual."
+
+# BLACKLIST kosong mempertahankan akses semua world. disabled selalu didahulukan.
+worlds:
+  mode: BLACKLIST
+  enabled: []
+  disabled: []
+
+fisher:
+  enabled: true
+  xp-per-kg: 1.0
+  xp-by-rarity: {COMMON: 2, UNCOMMON: 4, RARE: 8, EPIC: 14, LEGENDARY: 25}
+  # Kosong berarti semua profesi, termasuk tanpa VephilimProfessions.
+  required-professions: []
+
+# Misi satu kali per UUID pemain dan ID misi. Gunakan ID baru untuk misi baru.
+quests:
+  enabled: true
+  betonquest: false
+  objectives:
+    - {id: pertama, name: "Pemancing Pemula", count: 5}
+    - {id: mas, name: "Pemburu Ikan Mas", species: river_carp, count: 3}
+    - {id: langka, name: "Kolektor Langka", min-rarity: RARE, total-kg: 5}

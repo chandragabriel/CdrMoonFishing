@@ -1,0 +1,53 @@
+# Fishing habitats match the bobber world, biome, X/Z and water-column depth.
+# Higher priority wins. Equal priorities are sorted by zone ID.
+# Unmatched water remains wild_waters; old fish without zones remain eligible.
+# Optional world restrictions and min-x/max-x/min-z/max-z are supported.
+zones:
+  deep_sea:
+    display-name: "Palung Abyssal"
+    description: "Laut dalam, jauh dari permukaan dasar perairan."
+    priority: 90
+    worlds: ["*"]
+    biomes: ["minecraft:deep_ocean", "minecraft:deep_cold_ocean", "minecraft:deep_frozen_ocean", "minecraft:deep_lukewarm_ocean"]
+    min-depth: 18
+    max-depth: 64
+  cavern:
+    display-name: "Gua Kristal"
+    description: "Perairan bawah tanah di biome gua."
+    priority: 85
+    worlds: ["*"]
+    biomes: ["minecraft:lush_caves", "minecraft:dripstone_caves", "minecraft:deep_dark"]
+    min-depth: 1
+    max-depth: 64
+  frozen:
+    display-name: "Perairan Frostveil"
+    description: "Sungai dan laut dingin atau membeku."
+    priority: 80
+    worlds: ["*"]
+    biomes: ["minecraft:frozen_river", "minecraft:frozen_ocean", "minecraft:deep_frozen_ocean", "minecraft:cold_ocean", "minecraft:deep_cold_ocean"]
+    min-depth: 1
+    max-depth: 64
+  swamp:
+    display-name: "Rawa Mirewood"
+    description: "Air tenang di rawa dan hutan bakau."
+    priority: 70
+    worlds: ["*"]
+    biomes: ["minecraft:swamp", "minecraft:mangrove_swamp"]
+    min-depth: 1
+    max-depth: 64
+  river:
+    display-name: "Sungai Silverleaf"
+    description: "Arus sungai dan perairan tawar."
+    priority: 60
+    worlds: ["*"]
+    biomes: ["minecraft:river"]
+    min-depth: 1
+    max-depth: 64
+  coast:
+    display-name: "Pesisir Sunreach"
+    description: "Pantai dan perairan samudra dangkal."
+    priority: 50
+    worlds: ["*"]
+    biomes: ["minecraft:beach", "minecraft:snowy_beach", "minecraft:stony_shore", "minecraft:ocean", "minecraft:warm_ocean", "minecraft:lukewarm_ocean", "minecraft:deep_lukewarm_ocean", "minecraft:deep_ocean"]
+    min-depth: 1
+    max-depth: 64
